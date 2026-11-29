@@ -55,17 +55,18 @@ class MapCountry
   }
   
   
-  setPoliticalPartyData(politicalParties, defaultDropdownPartyIDs, mainPoliticalPartyIDs, majorThirdPartyCandidateIDs)
+  setPoliticalPartyData(politicalParties, defaultDropdownPartyIDs, mainPoliticalPartyIDs, majorThirdPartyCandidateIDs, partyOrderingMarkers = {})
   {
     this.politicalParties = politicalParties
     this.defaultDropdownPartyIDs = defaultDropdownPartyIDs
     this.mainPoliticalPartyIDs = mainPoliticalPartyIDs
     this.majorThirdPartyCandidateIDs = majorThirdPartyCandidateIDs
+    this.partyOrderingMarkers = partyOrderingMarkers
   }
   
   getPoliticalPartyData()
   {
-    return {parties: this.politicalParties, dropdownIDs: this.defaultDropdownPartyIDs, mainIDs: this.mainPoliticalPartyIDs, majorThirdPartyCandidateIDs: this.majorThirdPartyCandidateIDs}
+    return {parties: this.politicalParties, dropdownIDs: this.defaultDropdownPartyIDs, mainIDs: this.mainPoliticalPartyIDs, majorThirdPartyCandidateIDs: this.majorThirdPartyCandidateIDs, partyOrderingMarkers: this.partyOrderingMarkers}
   }
   
   setCountdownTimes(countdownTimes)
@@ -239,7 +240,8 @@ function setMapCountries()
       Independent1820JAParty.getID(),
       Independent1808GCParty.getID(),
       IndependentGWParty.getID()
-    ]
+    ],
+    {Volta: RepublicanParty.getID()} // Counterclockwise ordering starts with this party.
   )
   
   USAMapCountry.setCountdownTimes({
@@ -337,7 +339,8 @@ function setMapCountries()
       UKBritishNationalParty.getID(),
       // UKpartythingy
     ],
-    []
+    [],
+    {Volta: UKConservativeParty.getID()} // Counterclockwise ordering starts with this party.
   )
 
   UKMapCountry.setCountdownTimes({
@@ -474,7 +477,8 @@ function setMapCountries()
         MaroonColor.getID(),
         GrayColor.getID(),
     ],
-    []
+    [],
+    {Volta: JJULiberalParty.getID()} // Counterclockwise ordering starts with this party.
   )
   
   JJUMapCountry.setCountdownTimes({
@@ -529,7 +533,8 @@ function setMapCountries()
       YAPRefLabBloc.getID(),
       YAPRefLibLabBloc.getID(),
     ],
-    []
+    [],
+    {Volta: YAPLiberalFederationParty.getID()} // Counterclockwise ordering starts with this party.
   )
 
   YAPMapCountry.setCountdownTimes({

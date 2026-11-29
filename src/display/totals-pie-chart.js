@@ -15,16 +15,28 @@ const minTotalsPieChartSliceLabelBrightness = 1.0
 
 function getDeclaredTotalsPieChartOrdering()
 {
-  const declaredParties = currentMapCountry.getPoliticalPartyData().parties
-  const partyIDs = Object.keys(declaredParties).filter((partyID) => {
-    const party = declaredParties[partyID]
-    return partyID != TossupParty.getID()
-      && partyID != IndependentGenericParty.getID()
-      && partyID != NullParty.getID()
-      && !(party.getPartyLogo() || "").startsWith("Color")
-  })
+  const {parties: declaredParties, partyOrderingMarkers} = currentMapCountry.getPoliticalPartyData()
+  let direction = PieChartDirection.clockwise
+  const ordering = []
 
-  const ordering = partyIDs.map((partyID) => ({partyID, direction: PieChartDirection.clockwise}))
+  for (const partyID of Object.keys(declaredParties))
+  {
+    if (partyID === partyOrderingMarkers.Volta)
+    {
+      direction = PieChartDirection.counterclockwise
+    }
+
+    const party = declaredParties[partyID]
+    if (partyID == TossupParty.getID()
+      || partyID == IndependentGenericParty.getID()
+      || partyID == NullParty.getID())
+    {
+      continue
+    }
+
+    if ((party.getPartyLogo() || "").startsWith("Color")) { continue }
+    ordering.push({partyID, direction})
+  }
 
   ordering.push({partyID: IndependentGenericParty.getID(), direction: PieChartDirection.clockwise})
   ordering.push({partyID: TossupParty.getID(), direction: PieChartDirection.clockwise})
