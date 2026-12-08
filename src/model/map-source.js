@@ -5,6 +5,7 @@ class MapSource
     this.id = id
     this.name = name
     this.dataURL = dataURL
+    this.dateParser = null
     this.homepageURL = homepageURL
     this.iconURL = iconURL
     this.columnMap = columnMap
@@ -269,10 +270,10 @@ class MapSource
         url: isString(self.dataURL) ? self.dataURL : self.dataURL.url,
         data: {},
         cache: !reloadCache,
-        success: (data) => {
+        success: async (data) => {
           removeLoader(LoaderType.progress)
 
-          CSVDatabase.insertFile(self.id, data)
+          await CSVDatabase.insertFile(self.id, data)
           resolve(data)
         },
         error: () => {
@@ -305,7 +306,7 @@ class MapSource
 
     shouldDisplayIndicator && addLoader(LoaderType.progress, csvParseIndicatorColor)
 
-    let csvReadPromise = new Promise(resolve => {
+    let csvReadPromise = new Promise((resolve, reject) => {
       let chunkOn = 1
       let unsortedData = []
 
@@ -318,7 +319,15 @@ class MapSource
 
           for (let rowDataArray of unsortedData)
           {
-            let rowModelDate = new Date(rowDataArray[self.columnMap.date])
+            let dateValue = rowDataArray[self.columnMap.date]
+            if (dateValue == null || dateValue.trim() == "") { continue }
+            let rowModelDate = self.dateParser ? self.dateParser(dateValue) : new Date(dateValue)
+            if (Number.isNaN(rowModelDate.getTime()))
+            {
+              shouldDisplayIndicator && removeLoader(LoaderType.progress)
+              reject(new Error(`Invalid date in ${self.name}: ${dateValue}`))
+              return
+            }
             if (!finalArray[rowModelDate.getTime()])
             {
               finalArray[rowModelDate.getTime()] = []
@@ -620,6 +629,9 @@ class MapSource
 
   getShouldUseOriginalMapDataForTotalsPieChart()
   {
+    /* // StateLegCode
+    const shouldUseStateSummaries = currentMapType?.getID() == "USA-State-Legislature" && currentViewingState == ViewingState.viewing
+    */
     return this.shouldUseOriginalMapDataForTotalsPieChart && !(currentViewingState == ViewingState.zooming && currentMapType.getMapSettingValue("zoomSeatTotals")) && !currentMapType.getMapSettingValue("showAllDistricts")
   }
 

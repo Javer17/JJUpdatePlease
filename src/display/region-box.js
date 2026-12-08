@@ -155,7 +155,9 @@ async function updateRegionBox(regionID = currentRegionID)
 
   regionMarginString += roundedMarginValue + (currentMapSource.getCustomVoteshareSuffix() ?? "")
 
-  let regionBoxHTML = (currentEditingState == EditingState.viewing || (isDiscreteRegion && currentMapSource.getEditingMode() == EditingMode.margin)) ? "<span style='white-space: nowrap;'>" + regionMarginString + "</span>" : ""
+  let regionBoxHTML = (/* // StateLegCode
+    !regionData.hideMarginText &&
+    */ currentEditingState == EditingState.viewing || (isDiscreteRegion && currentMapSource.getEditingMode() == EditingMode.margin)) ? "<span style='white-space: nowrap;'>" + regionMarginString + "</span>" : ""
 
   const isTouchPinned = touchSelectedRegionID == regionID
   const altDataText = (regionData.altData ?? regionData).altText ?? " alt race"
@@ -168,7 +170,12 @@ async function updateRegionBox(regionID = currentRegionID)
     shiftForVotes: {show: false, hintHTML: "<span class='shifttext'>Shift</span> to show votes", buttonHTML: shiftKeyDown ? "Show percents" : "Show votes", buttonAction: () => { shiftKeyDown = !shiftKeyDown; updateRegionBox() }},
     altForAlternateData: {show: false, hintHTML: "<span class='alttext'>Alt</span> to show " + altDataText, buttonHTML: (altKeyDown ? "Hide " : "Show ") + altDataText.trim(), buttonAction: () => { altKeyDown = !altKeyDown; updateRegionBox() }},
     shiftClickToEditEVs: {show: false, hintHTML: "<span class='shifttext'>Shift</span> click to edit EVs"},
-    clickToZoom: {show: false, hintHTML: "<span class='clicktext'>Click</span> to expand", buttonHTML: "Expand", buttonAction: async () => { await leftClickRegion($("#" + regionID)); clearTouchSelectedRegion() }},
+    clickToZoom: {show: false, hintHTML: "<span class='clicktext'>Click</span> to expand", buttonHTML: "Expand", buttonAction: async () => {
+      const regionElement = document.getElementById(regionID)
+      if (!regionElement) { throw new Error(`Cannot zoom to missing map region: ${regionID}`) }
+      await leftClickRegion($(regionElement))
+      clearTouchSelectedRegion()
+    }},
     clickToOpenLink: {show: false, hintHTML: "<span class='clicktext'>Click</span> to open" + linkIconHTML, buttonHTML: "Open" + linkButtonIconHTML, buttonAction: openRegionLinkAction},
     rightClickToOpenLink: {show: false, hintHTML: "<span class=''>Right-click</span> to open" + linkIconHTML, buttonHTML: "Open" + linkButtonIconHTML, buttonAction: openRegionLinkAction},
     clickToEditVoteshare: {show: false, hintHTML: "<span class='clicktext'>Click</span> to edit voteshare"},
@@ -177,13 +184,18 @@ async function updateRegionBox(regionID = currentRegionID)
     altShiftClickToDisable: {show: false, hintHTML: "<span class='alttext'>Alt</span>+<span class='shifttext'>shift</span> <span class='clicktext'>click</span> to disable"}
   }
 
-  if (currentEditingState == EditingState.viewing)
+  /* // StateLegCode
+  if (!regionData.hideMarginText)
+  */
   {
-    regionBoxHTML += "<br></span>"
-  }
-  else
-  {
-    regionBoxHTML += "</span>"
+    if (currentEditingState == EditingState.viewing)
+    {
+      regionBoxHTML += "<br></span>"
+    }
+    else
+    {
+      regionBoxHTML += "</span>"
+    }
   }
 
   if (regionData.chanceChallenger && regionData.chanceIncumbent)
@@ -248,7 +260,7 @@ async function updateRegionBox(regionID = currentRegionID)
       })
     }
 
-    if (currentEditingState == EditingState.viewing)
+    if (currentEditingState == EditingState.viewing && !sortedPercentages.some(voteData => voteData.displayValue != null))
     {
       regionBoxHTML += "<span style='font-size: 17px; padding-top: 5px; padding-bottom: 1px; display: block; line-height: 100%;'>Voteshare<br></span>"
     }
@@ -263,6 +275,14 @@ async function updateRegionBox(regionID = currentRegionID)
       if (voteData.voteshare === 0 && !currentMapSource.isCustom() && regionData.reportingPercent == null) { return }
       
       const candidateName = getRegionCandidateName(voteData.partyID, regionData, voteData)
+      /* // StateLegCode
+      const barPercentage = voteData.barPercentage ?? voteData.voteshare
+      */
+      const displayedVoteshare = shiftKeyDown && shouldShowVotes && voteData.votes != null
+        ? addCommaFormatting(voteData.votes)
+        : voteData.displayValue != null
+          ? voteData.displayValue + (voteData.displaySuffix ?? currentMapSource.getVoteshareSuffix())
+          : (showingCompareMap && currentMapSource.isCustom() && voteData.voteshare > 0.0 ? "+" : "") + decimalPadding(roundedVoteshare, 2) + currentMapSource.getVoteshareSuffix()
 
       if (currentMapType.getMapSettingValue("showPartyLogos"))
       {
@@ -284,13 +304,13 @@ async function updateRegionBox(regionID = currentRegionID)
           regionBoxHTML += "<span style='width: 20px; height: 20px; flex: 0 0 auto; margin-right: 4px;'></span>"
         }
         regionBoxHTML += "<span class='regionbox-text-shadow' id='voteshare-" + (voteData.partyID + "-" + candidateName.replaceAll(/[\s\.]/g, "_")) + "' style='display: flex; justify-content: space-between; align-items: center; padding: 4px; color: #fff; border-radius: " + (i == 0 ? "3px 3px" : "0px 0px") + " " + (i == sortedPercentages.length-1 ? "3px 3px" : "0px 0px") + "; " + "background: " + getGradientCSS(politicalParties[voteData.partyID].getMarginColors().safe, politicalParties[voteData.partyID].getMarginColors().lean, (showingCompareMap && currentMapSource.isCustom() ? 50 : 0) + voteData.voteshare) + "; " + " flex: 1 1 0%; min-width: 0;'><span>" + candidateName + "</span><span style='padding-left: 12px;'>"
-        regionBoxHTML += shiftKeyDown && shouldShowVotes && voteData.votes != null ? addCommaFormatting(voteData.votes) : (showingCompareMap && currentMapSource.isCustom() && voteData.voteshare > 0.0 ? "+" : "") + decimalPadding(roundedVoteshare, 2) + currentMapSource.getVoteshareSuffix()
+        regionBoxHTML += displayedVoteshare
         regionBoxHTML += "</span></span></div>"
       }
       else
       {
         regionBoxHTML += "<span class='regionbox-text-shadow' id='voteshare-" + (voteData.partyID + "-" + candidateName.replaceAll(/[\s\.]/g, "_")) + "' style='display: inline-block; padding: 4px; color: #fff; border-radius: " + (i == 0 ? "3px 3px" : "0px 0px") + " " + (i == sortedPercentages.length-1 ? "3px 3px" : "0px 0px") + "; " + "background: " + getGradientCSS(politicalParties[voteData.partyID].getMarginColors().safe, politicalParties[voteData.partyID].getMarginColors().lean, (showingCompareMap && currentMapSource.isCustom() ? 50 : 0) + voteData.voteshare) + "; " + " width: 100%'><span style='float: left;'>" + candidateName + "</span><span style='float: right;'>"
-        regionBoxHTML += shiftKeyDown && shouldShowVotes && voteData.votes != null ? addCommaFormatting(voteData.votes) : (showingCompareMap && currentMapSource.isCustom() && voteData.voteshare > 0.0 ? "+" : "") + decimalPadding(roundedVoteshare, 2) + currentMapSource.getVoteshareSuffix()
+        regionBoxHTML += displayedVoteshare
         regionBoxHTML += "</span></span><br>"
       }
 

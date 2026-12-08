@@ -55,7 +55,9 @@ const USAHouseMapType = new MapType(
     
     const jsonVoteshareCNNFilterFunction = function(rawMapData, _, columnMap, cycleYear, ___, ____, heldSeatMapData, ______, _______, voteshareCutoffMargin)
     {
-      let racesToIgnore = []
+      let racesToIgnore = {
+        2026: []
+      }
       let candidateExceptions = {"None of these candidates": "None"}
       let unopposedRaceDefaults = {
         2024: {
@@ -74,11 +76,12 @@ const USAHouseMapType = new MapType(
       for (let raceData of rawMapData)
       {
         let raceKey = raceData[columnMap.raceKey]
-        if (racesToIgnore.includes(raceKey)) continue
+        if (racesToIgnore[cycleYear].includes(raceKey)) continue
 
         let state = raceData[columnMap.state]
         let district = raceData[columnMap.district]
-        let regionID = state + subregionSeparator + district
+        let electionType = raceData[columnMap.electionType]
+        let regionID = state + subregionSeparator + district + (electionType == 'W' ? '-W' : '')
 
         if (!stateDistrictCounts[state])
         {
@@ -164,6 +167,26 @@ const USAHouseMapType = new MapType(
         const isHold = reportingPercent <= 0 && unopposedRaceDefaults[regionID] != null
 
         mapData[mapDate][regionID] = {region: regionID, state: state, district: district, margin: topTwoMargin, isHold: isHold, isSpecial: raceData[columnMap.special] == "H2", partyID: greatestMarginPartyID, candidateName: greatestMarginCandidateName, candidateMap: partyIDToCandidateNames, partyVotesharePercentages: voteshareSortedCandidateData, flip: heldSeatMapData[regionID]?.partyID != greatestMarginPartyID, reportingPercent: reportingPercent, voteTimestamp: raceData.voteTimestamp, totalVotes: totalVotes, calledPartyID: raceCalledPartyID, raceToWatch: raceData.raceToWatch}
+      }
+
+      for (const regionID in mapData[mapDate])
+      {
+        if (regionID.endsWith('-W'))
+        {
+          const generalRegionID = regionID.replace(/-W$/, '')
+          
+          const generalRegionData = cloneObject(mapData[mapDate][generalRegionID])
+          delete mapData[mapDate][generalRegionID]
+          const runoffRegionData = cloneObject(mapData[mapDate][regionID])
+          delete mapData[mapDate][regionID]
+          
+          generalRegionData.altText = "general"
+          runoffRegionData.altData = generalRegionData
+          runoffRegionData.region = generalRegionID
+          mapData[mapDate][generalRegionID] = runoffRegionData
+          
+          stateDistrictCounts[runoffRegionData.state] -= 1
+        }
       }
 
       for (let state of Object.keys(stateDistrictCounts).filter(state => stateDistrictCounts[state] == 1))
@@ -393,13 +416,12 @@ const USAHouseMapType = new MapType(
                 currentPartyName = row[columnMap.partyID]
               }
               
+              let normalizedCurrentPartyName = typeof currentPartyName == "string" ? currentPartyName.toLowerCase() : ""
               let foundParty = Object.values(politicalParties).find(party => {
-                let partyNames = cloneObject(party.getNames())
-                for (let nameNum in partyNames)
-                {
-                  partyNames[nameNum] = partyNames[nameNum].toLowerCase()
-                }
-                return partyNames.includes(currentPartyName)
+                let partyNames = party.getNames()
+                  .filter(partyName => typeof partyName == "string")
+                  .map(partyName => partyName.toLowerCase())
+                return partyNames.includes(normalizedCurrentPartyName)
               })
 
               if (!foundParty && Object.keys(politicalParties).includes(currentPartyName))
@@ -961,18 +983,56 @@ const USAHouseMapType = new MapType(
         let itemsOnLastLine = districtCount%districtBoxesPerLine > 0 ? districtCount%districtBoxesPerLine : districtBoxesPerLine
         let lastLineXOffset = (districtBoxesPerLine-itemsOnLastLine)*(districtBoxSize+districtBoxPadding)/2
 
-        let outlineGroupHTML = ""
-        outlineGroupHTML += "<rect " + isDistrictBoxRegionAttribute + " " + noInteractSVGRegionAttribute + " " + noCountSVGRegionAttribute + " fill='gray' fill-opacity='0.7' width='" + ((districtBoxLineCount == 1 ? itemsOnLastLine : districtBoxesPerLine)*(districtBoxSize+districtBoxPadding)+districtBoxPadding) + "' height='" + (Math.ceil(districtCount/districtBoxesPerLine)*(districtBoxSize+districtBoxPadding)+districtBoxPadding) + "' x='" + (startingX-districtBoxPadding+(districtBoxLineCount == 1 ? lastLineXOffset : 0)) + "' y='" + (startingY-districtBoxPadding) + "' rx='" + districtBoxCornerRadius + "' ry='" + districtBoxCornerRadius  + "'></rect>"
+        const outlineGroup = document.getElementById("outlines")
+        if (!outlineGroup)
+        {
+          throw new Error("Cannot create district boxes without the SVG outlines group")
+        }
+
+        const createDistrictBoxRect = () => {
+          const rect = document.createElementNS(outlineGroup.namespaceURI, "rect")
+          rect.setAttribute(isDistrictBoxRegionAttribute, "")
+          return rect
+        }
+
+        const backgroundRect = createDistrictBoxRect()
+        backgroundRect.setAttribute(noInteractSVGRegionAttribute, "")
+        backgroundRect.setAttribute(noCountSVGRegionAttribute, "")
+        backgroundRect.setAttribute("fill", "gray")
+        backgroundRect.setAttribute("fill-opacity", "0.7")
+        backgroundRect.setAttribute("width", ((
+          districtBoxLineCount == 1 ? itemsOnLastLine : districtBoxesPerLine
+        ) * (districtBoxSize + districtBoxPadding) + districtBoxPadding).toString())
+        backgroundRect.setAttribute("height", (
+          Math.ceil(districtCount/districtBoxesPerLine) * (districtBoxSize + districtBoxPadding) + districtBoxPadding
+        ).toString())
+        backgroundRect.setAttribute("x", (
+          startingX - districtBoxPadding + (districtBoxLineCount == 1 ? lastLineXOffset : 0)
+        ).toString())
+        backgroundRect.setAttribute("y", (startingY - districtBoxPadding).toString())
+        backgroundRect.setAttribute("rx", districtBoxCornerRadius.toString())
+        backgroundRect.setAttribute("ry", districtBoxCornerRadius.toString())
+        outlineGroup.appendChild(backgroundRect)
+
         Object.keys(mapDateData).forEach((regionID, i) => {
           if (regionID.endsWith(subregionSeparator + statePopularVoteDistrictID)) { return }
 
           let districtBoxLineOn = Math.floor(i/districtBoxesPerLine)
-          outlineGroupHTML += "<rect " + isDistrictBoxRegionAttribute + " id='" + regionID + "' width='" + districtBoxSize + "' height='" + districtBoxSize + "' x='" + (startingX + i%districtBoxesPerLine*(districtBoxSize+districtBoxPadding) + (districtBoxLineOn == districtBoxLineCount-1 ? lastLineXOffset : 0)) + "' y='" + (startingY + districtBoxLineOn*(districtBoxSize+districtBoxPadding)) + "' rx='" + districtBoxCornerRadius + "' ry='" + districtBoxCornerRadius  + "' ></rect>"
+          const districtRect = createDistrictBoxRect()
+          districtRect.setAttribute("id", regionID)
+          districtRect.setAttribute("width", districtBoxSize.toString())
+          districtRect.setAttribute("height", districtBoxSize.toString())
+          districtRect.setAttribute("x", (
+            startingX + i%districtBoxesPerLine*(districtBoxSize+districtBoxPadding)
+            + (districtBoxLineOn == districtBoxLineCount-1 ? lastLineXOffset : 0)
+          ).toString())
+          districtRect.setAttribute("y", (
+            startingY + districtBoxLineOn*(districtBoxSize+districtBoxPadding)
+          ).toString())
+          districtRect.setAttribute("rx", districtBoxCornerRadius.toString())
+          districtRect.setAttribute("ry", districtBoxCornerRadius.toString())
+          outlineGroup.appendChild(districtRect)
         })
-
-        $("#outlines").append(outlineGroupHTML)
-        let svgDataHTML = $("#svgdata").html()
-        $("#svgdata").html(svgDataHTML)
       }]
     }
 
@@ -1230,7 +1290,9 @@ const USAHouseMapType = new MapType(
         winner: "winner",
         candidateName: "lastName",
         partyID: "majorParty",
-        candidateVotes: "voteNum"
+        candidateVotes: "voteNum",
+        uncontested: "uncontested",
+        electionType: "electionType"
       }, // columnMap
       2026, // cycleYear
       null, // candidateNameToPartyIDMap

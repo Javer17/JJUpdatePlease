@@ -285,7 +285,7 @@ var YAPPresidentMapType = new MapType(
   
     function mostRecentWinner(mapData, dateToStart, roundToStart, regionID)
     {
-      let reversedMapDates = cloneObject(Object.keys(mapData)).map(s => parseInt(s)).sort().reverse()
+      let reversedMapDates = cloneObject(Object.keys(mapData)).map(s => parseInt(s)).sort((date1, date2) => date2 - date1)
   
       for (let dateNum in reversedMapDates)
       {

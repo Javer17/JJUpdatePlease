@@ -335,6 +335,9 @@ document.addEventListener('keypress', async function(e) {
 
       setSelectedMarginPresetIndex(null)
       persistSelectedMarginPreset()
+      /* // StateLegCode
+      syncStateLegislatureMarginProfile()
+      */
       if (currentMapSource.getCustomDefaultMargins() == null)
       {
         setCookie(marginsCookieName, JSON.stringify({marginValues: marginValues, solidEnabled: solidMarginEnabled}))
@@ -357,16 +360,17 @@ document.addEventListener('keypress', async function(e) {
       break
     }
   }
-  else if (currentEditingState == EditingState.editing && !isEditingTextbox() && !isNaN(parseInt(e.key)) && parseInt(e.key) <= dropdownPoliticalPartyIDs.length)
+  else if (currentEditingState == EditingState.editing && !isEditingTextbox() && !isNaN(parseInt(e.key)))
   {
     let partyToSelect = parseInt(e.key)
+    const selectablePartyIDs = dropdownPoliticalPartyIDs.filter(partyID => partyID != addButtonPartyID)
     if (partyToSelect == 0)
     {
       deselectAllParties()
     }
-    else
+    else if (partyToSelect <= selectablePartyIDs.length)
     {
-      selectParty($("#" + dropdownPoliticalPartyIDs[partyToSelect-1]))
+      selectParty($("#" + selectablePartyIDs[partyToSelect-1]))
     }
   }
   else if (shiftNumberKeycodes.includes(e.key) && shiftNumberKeycodes.indexOf(e.key) < mapSourceIDs.length-1 && !isEditingTextbox())
@@ -481,7 +485,7 @@ function clearTouchSelectedRegion()
 {
   if (touchSelectedRegionID == null) return
   
-  resetStrokeColor($("#" + touchSelectedRegionID))
+  resetStrokeColor($(document.getElementById(touchSelectedRegionID)))
   touchSelectedRegionID = null
   currentRegionID = null
   shiftKeyDown = false
@@ -545,7 +549,7 @@ function mouseEnteredRegion(div)
   {
     if (touchSelectedRegionID != null && touchSelectedRegionID != regionID)
     {
-      resetStrokeColor($("#" + touchSelectedRegionID))
+      resetStrokeColor($(document.getElementById(touchSelectedRegionID)))
     }
     touchSelectedRegionID = regionID
   }
@@ -654,7 +658,7 @@ document.addEventListener('mousemove', function(e) {
   {
     if (shouldDragSelect && mouseIsDown && currentRegionID && !regionIDsChanged.includes(currentRegionID))
     {
-      leftClickRegion($("#" + currentRegionID))
+      leftClickRegion($(document.getElementById(currentRegionID)))
       regionIDsChanged.push(currentRegionID)
     }
   }
@@ -800,6 +804,12 @@ async function leftClickRegion(div)
     let baseRegionID = getBaseRegionID($(div).attr('id')).baseID
     currentViewingState = ViewingState.zooming
     currentMapZoomRegion = regionID.includes(subregionSeparator) ? baseRegionID.split(subregionSeparator)[0] : baseRegionID
+    /* // StateLegCode
+    if (syncStateLegislatureMarginProfile())
+    {
+      createMarginEditDropdownItems(false)
+    }
+    */
     
     if (currentMapType.getID() == USAPresidentMapType.getID())
     {
@@ -817,6 +827,14 @@ async function leftClickRegion(div)
       }
     }
 
+    let dateToRestore = currentSliderDate?.getTime()
+    /* // StateLegCode
+    if (currentMapType.getID() == USAStateLegislatureMapType.getID())
+    {
+      dateToRestore = getLatestStateElectionDate(currentMapZoomRegion, dateToRestore) ?? dateToRestore
+    }
+    */
+    setDataMapDateSliderRange(false, null, null, currentMapSource.getMapDates(), dateToRestore)
     displayDataMap(null, null, true)
 
     currentRegionID = null

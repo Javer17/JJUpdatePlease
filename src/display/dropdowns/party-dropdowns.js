@@ -52,8 +52,31 @@ let editCandidateNamePartyID = null
 let editPartyMarginColor = null
 let editPartyPopularVote = null
 
+function setupPartyPickerEvents()
+{
+  $(document).off(".partyPicker")
+    .on("mouseenter.partyPicker", "#" + addButtonPartyID, updatePartyPickerTooltip)
+    .on("mouseleave.partyPicker", "#" + addButtonPartyID, hidePartyPickerTooltip)
+    .on("keydown.partyPicker", event => {
+      if (event.key == "Shift") { updatePartyPickerTooltip(event) }
+      if (event.key == "Escape" && $("#partyPickerMenu").length)
+      {
+        event.preventDefault()
+        closePartyPicker()
+      }
+    })
+    .on("keyup.partyPicker", event => {
+      if (event.key == "Shift") { updatePartyPickerTooltip(event) }
+    })
+    .on("click.partyPicker", event => {
+      if (!$(event.target).closest("#partyPickerMenu, #" + addButtonPartyID).length) { closePartyPicker() }
+    })
+}
+
 function createPartyDropdowns()
 {
+  setupPartyPickerEvents()
+
   const shouldEnablePartyScrolling = dropdownPoliticalPartyIDs.length >= partyScrollbarThreshold
   const shouldUseMultiRowSpacing = dropdownPoliticalPartyIDs.length > thirdRowParties
   $("#partyDropdownsContainer")
@@ -92,7 +115,7 @@ function createPartyDropdowns()
     if (dropdownPoliticalPartyIDs[partyIDNum] == addButtonPartyID)
     {
       const addButtonHeight = shouldUseMultiRowSpacing ? partyButtonHeight + "px" : "calc(35% - 4px)"
-      dropdownDiv += '<a id="' + addButtonPartyID + '" class="partyDropdownButton active" onclick="createNewCustomParty()" style="width: calc(' + partyButtonWidth + '% - 4px); height: ' + addButtonHeight + '; padding: 0; margin: 0; background-color: transparent; border: 2px dashed gray; color: gray; transition: all .1s linear">' + "+" + '</a>'
+      dropdownDiv += '<a id="' + addButtonPartyID + '" class="partyDropdownButton active" onclick="addPartyButtonClick(event)" style="width: calc(' + partyButtonWidth + '% - 4px); height: ' + addButtonHeight + '; padding: 0; margin: 0; background-color: transparent; border: 2px dashed gray; color: gray; transition: all .1s linear">' + "+" + '</a>'
       $("#partyDropdownsContainer").append(dropdownDiv)
       continue
     }
@@ -100,9 +123,19 @@ function createPartyDropdowns()
     const currentPoliticalParty = politicalParties[dropdownPoliticalPartyIDs[partyIDNum]]
     if (currentPoliticalParty == null) { continue }
     const marginColors = currentPoliticalParty.getMarginColors()
+    const candidateNameDoubleClickAction = currentEditingState == EditingState.editing
+      && currentMapSource.isCustom()
+      && currentMapType.getCustomMapEnabled()
+      ? ' ondblclick="event.stopPropagation(); toggleCandidateNameEditing(\'' + currentPoliticalParty.getID() + '\', this)"'
+      : ""
+    const partyMenuNameDoubleClickAction = currentEditingState == EditingState.editing
+      && currentMapSource.isCustom()
+      && currentMapType.getCustomMapEnabled()
+      ? ' ondblclick="toggleCandidateNameEditing(\'' + currentPoliticalParty.getID() + '\', document.getElementById(\'' + currentPoliticalParty.getID() + '-name\'))"'
+      : ""
 
     dropdownDiv += '<div id="' + currentPoliticalParty.getID() + 'Dropdown" class="dropdown" style="width: ' + partyButtonWidth + '%; height: ' + partyButtonHeight + 'px;" onmouseenter="deselectDropdownButton()">'
-    dropdownDiv += '<a id="' + currentPoliticalParty.getID() + '" class="partyDropdownButton active" onclick="selectParty(this)" style="width: 100%; display: flex; align-items: center; justify-content: ' + (shouldStackText ? 'center' : 'center') + '; flex-direction: ' + (shouldStackText ? 'column' : 'row') + '; gap: ' + (shouldStackText ? '0' : '10rem') + '; margin: 0; padding: 0; background-color: ' + marginColors.safe + ';"><span id="' + currentPoliticalParty.getID() + '-name" class="party-name" style="' + (shouldUseSmallButtons ? "max-width: 100%; " : "") + '">' + currentPoliticalParty.getID() + '</span><span id="' + currentPoliticalParty.getID() + '-votes" class="party-votes" style="' + (shouldUseSmallButtons ? "height: 50%;" : "") + '">0</span></a>'
+    dropdownDiv += '<a id="' + currentPoliticalParty.getID() + '" class="partyDropdownButton active" onclick="selectParty(this)" style="width: 100%; display: flex; align-items: center; justify-content: ' + (shouldStackText ? 'center' : 'center') + '; flex-direction: ' + (shouldStackText ? 'column' : 'row') + '; gap: ' + (shouldStackText ? '0' : '10rem') + '; margin: 0; padding: 0; background-color: ' + marginColors.safe + ';"><span id="' + currentPoliticalParty.getID() + '-name" class="party-name"' + candidateNameDoubleClickAction + ' style="' + (shouldUseSmallButtons ? "max-width: 100%; " : "") + '">' + currentPoliticalParty.getID() + '</span><span id="' + currentPoliticalParty.getID() + '-votes" class="party-votes" style="' + (shouldUseSmallButtons ? "height: 50%;" : "") + '">0</span></a>'
 
     const shouldReverseOrder = shouldReversePartyDropdownsIfNeeded && (
       (!shouldUseSmallButtons && dropdownPoliticalPartyIDs.length > largeMaxPartiesToDisplay/2 && partyIDNum < largeMaxPartiesToDisplay/2)
@@ -119,7 +152,8 @@ function createPartyDropdowns()
     switch (currentEditingState)
     {
       case EditingState.viewing:
-      dropdownDiv += '<a style="display:flex; justify-content:center; padding: 8px 0;">' + currentPoliticalParty.getNames()[0] + '</a>'
+      case EditingState.editing:
+      dropdownDiv += '<a' + partyMenuNameDoubleClickAction + ' style="display:flex; justify-content:center; padding: 8px 0;">' + currentPoliticalParty.getNames()[0] + '</a>'
       dropdownDiv += '<div class="dropdown-separator"></div>'
 
       dropdownDiv += createPartyMarginColorPickers(currentPoliticalParty.getID())
@@ -131,13 +165,10 @@ function createPartyDropdowns()
       if (currentMapSource.isCustom() && currentMapType.getCustomMapEnabled())
       {
         dropdownDiv += '<div class="dropdown-separator"></div>'
-
         dropdownDiv += '<a onclick="deleteParty(\'' + currentPoliticalParty.getID() + '\')" class="deletebutton" style="display:flex; justify-content:center; padding: 8px 0">Delete</a>'
       }
-      break
 
-      case EditingState.editing:
-      if (displayRegionDataArray[nationalPopularVoteID] && displayRegionDataArray[nationalPopularVoteID].partyVotesharePercentages)
+      if (currentEditingState == EditingState.editing && displayRegionDataArray[nationalPopularVoteID] && displayRegionDataArray[nationalPopularVoteID].partyVotesharePercentages)
       {
         let currentPopularVote = getCurrentPopularVote(currentPoliticalParty.getID())
         dropdownDiv += '<a id="' + currentPoliticalParty.getID() + '-popular-vote" style="display:flex; justify-content:center; align-items: center; padding: 8px 0; min-height: 30px" onclick="togglePartyPopularVoteEditing(\'' + currentPoliticalParty.getID() + '\')">' + decimalPadding(roundValue(currentPopularVote, 2), 2) + '%</a>'
@@ -428,6 +459,10 @@ function selectParty(div)
 async function toggleCandidateNameEditing(partyID, div, skipReload)
 {
   let shouldRefreshMap = false
+  let shouldRefreshPartyDropdowns = false
+  const isEditingCustomParty = editCandidateNamePartyID != null
+    && currentEditingState == EditingState.editing
+    && editCandidateNamePartyID.startsWith(customPartyIDPrefix)
 
   if (editCandidateNamePartyID)
   {
@@ -436,6 +471,16 @@ async function toggleCandidateNameEditing(partyID, div, skipReload)
     if (candidateNameToSet == "" || Object.values(currentCandidateNames).includes(candidateNameToSet))
     {
       candidateNameToSet = currentCandidateNames[editCandidateNamePartyID]
+    }
+
+    const currentParty = politicalParties[editCandidateNamePartyID]
+    if (isEditingCustomParty && currentParty && candidateNameToSet)
+    {
+      shouldRefreshPartyDropdowns = currentParty.getNames()[0] != candidateNameToSet
+      currentParty.names[0] = candidateNameToSet
+      currentParty.shortName = candidateNameToSet
+      currentParty.defaultCandidateName = candidateNameToSet
+      currentParty.setCandidateName(candidateNameToSet)
     }
 
     if (candidateNameToSet != currentCandidateNames[editCandidateNamePartyID])
@@ -456,7 +501,7 @@ async function toggleCandidateNameEditing(partyID, div, skipReload)
     editCandidateNamePartyID = partyID
   }
 
-  displayPartyTotals()
+  displayPartyTotals(shouldRefreshPartyDropdowns)
   if (shouldRefreshMap && showingDataMap && !skipReload)
   {
     if (currentMapSource.isCustom() && currentMapType.getCustomMapEnabled())
@@ -475,25 +520,165 @@ async function toggleCandidateNameEditing(partyID, div, skipReload)
   if (partyID)
   {
     $(div).html("<input class='textInput' style='float: none; position: inherit; max-width: 90%; text-align: center' type='text' id='" + partyID + "-candidate-text' value='" + (currentMapSource.getCandidateNames(getCurrentDateOrToday())[partyID] ?? politicalParties[partyID].getNames()[0]) + "'>")
-    $("#" + partyID + "-candidate-text").focus().select()
+    $("#" + partyID + "-candidate-text").on("keydown", event => {
+      if (event.key != "Enter") { return }
+      event.preventDefault()
+      event.stopPropagation()
+      toggleCandidateNameEditing(partyID, document.getElementById(partyID + "-name"))
+    }).focus().select()
   }
 }
 
 function createPartyDropdownsBoxHoverHandler()
 {
   $("#partyDropdownsContainer").hover(function() {
-    if (!(currentMapSource.isCustom() && currentMapType.getCustomMapEnabled()) || currentEditingState == EditingState.editing || dropdownPoliticalPartyIDs.includes(addButtonPartyID)) { return }
+    if (!(currentMapSource.isCustom() && currentMapType.getCustomMapEnabled()) || dropdownPoliticalPartyIDs.includes(addButtonPartyID)) { return }
 
     dropdownPoliticalPartyIDs.push(addButtonPartyID)
     $("#partyDropdownsContainer").addClass("showingAddPartyButton")
     displayPartyTotals(true)
   }, function() {
-    if (!dropdownPoliticalPartyIDs.includes(addButtonPartyID) || $("#partyDropdownsContainer").find(".jscolor-active").length > 0) { return }
+    if (!dropdownPoliticalPartyIDs.includes(addButtonPartyID)
+      || $("#partyDropdownsContainer").find(".jscolor-active").length > 0
+      || $("#partyPickerMenu").length > 0) { return }
 
     dropdownPoliticalPartyIDs.splice(dropdownPoliticalPartyIDs.indexOf(addButtonPartyID), 1)
     $("#partyDropdownsContainer").removeClass("showingAddPartyButton")
     displayPartyTotals(true)
   })
+}
+
+function addPartyButtonClick(event)
+{
+  event.stopPropagation()
+  hidePartyPickerTooltip()
+  if (event.shiftKey)
+  {
+    openPartyPicker()
+  }
+  else
+  {
+    closePartyPicker()
+    createNewCustomParty()
+  }
+}
+
+function updatePartyPickerTooltip(event)
+{
+  const button = document.getElementById(addButtonPartyID)
+  if (!button || !button.matches(":hover") || $("#partyPickerMenu").length)
+  {
+    hidePartyPickerTooltip()
+    return
+  }
+
+  const bounds = button.getBoundingClientRect()
+  let tooltip = $("#partyPickerTooltip")
+  if (!tooltip.length)
+  {
+    tooltip = $("<div id='partyPickerTooltip' class='party-picker-tooltip'>Shift for Presets</div>").appendTo("body")
+  }
+  const shiftHeld = event && event.shiftKey
+  tooltip.css({
+    left: bounds.left + bounds.width/2,
+    top: bounds.top - 6,
+    color: shiftHeld ? "white" : "gray"
+  })
+}
+
+function hidePartyPickerTooltip()
+{
+  $("#partyPickerTooltip").remove()
+}
+
+function closePartyPicker()
+{
+  const wasOpen = $("#partyPickerMenu").length > 0
+  $("#partyPickerMenu").remove()
+  hidePartyPickerTooltip()
+
+  const container = $("#partyDropdownsContainer")
+  const addButtonIndex = dropdownPoliticalPartyIDs.indexOf(addButtonPartyID)
+  if (wasOpen && addButtonIndex >= 0 && !container.is(":hover") && container.hasClass("showingAddPartyButton"))
+  {
+    dropdownPoliticalPartyIDs.splice(addButtonIndex, 1)
+    container.removeClass("showingAddPartyButton")
+    displayPartyTotals(true)
+    return true
+  }
+  return false
+}
+
+function openPartyPicker()
+{
+  closePartyPicker()
+  const button = document.getElementById(addButtonPartyID)
+  if (!button) { return }
+
+  const {coalitionPartyIDs, majorThirdPartyCandidateIDs} = currentMapCountry.getPoliticalPartyData()
+  const showCoalitions = currentMapType.getMapSettingValue("coalitions")
+  const availablePartyIDs = getDeclaredTotalsPieChartOrdering()
+    .map(partyOrder => partyOrder.partyID)
+    .filter(partyID => partyID != TossupParty.getID()
+      && partyID != IndependentGenericParty.getID()
+      && partyID != UnknownParty.getID()
+      && partyID != TiedParty.getID()
+      && partyID != OtherParty.getID()
+      && !partyID.startsWith("IND")
+      && !majorThirdPartyCandidateIDs.includes(partyID)
+      && (showCoalitions || !coalitionPartyIDs.includes(partyID))
+      && politicalParties[partyID]
+      && !dropdownPoliticalPartyIDs.includes(partyID))
+  const menu = $("<div id='partyPickerMenu' class='party-picker-menu' role='listbox'></div>")
+
+  if (availablePartyIDs.length == 0)
+  {
+    menu.text("No parties available")
+  }
+  else
+  {
+    for (const partyID of availablePartyIDs)
+    {
+      const party = politicalParties[partyID]
+      const item = $("<button type='button' class='party-picker-item' role='option'></button>")
+      const logo = getPartyPickerLogo(party)
+      item.append(logo
+        ? $("<img class='party-picker-logo' alt=''>").attr("src", "./assets/partylogos/" + logo)
+        : $("<span class='party-picker-logo-fallback'></span>").css("background-color", party.getMarginColors().safe))
+      item.append($("<span class='party-picker-name'></span>").text(party.getNames()[0]).css("background-color", party.getMarginColors().safe))
+      item.on("click", event => {
+        event.stopPropagation()
+        addPartyFromPicker(partyID)
+      })
+      menu.append(item)
+    }
+  }
+
+  $("body").append(menu)
+  const bounds = button.getBoundingClientRect()
+  const left = Math.max(8, Math.min(bounds.left, innerWidth - menu.outerWidth() - 8))
+  const top = bounds.bottom + menu.outerHeight() > innerHeight
+    ? Math.max(8, bounds.top - menu.outerHeight() - 6)
+    : bounds.bottom + 6
+  menu.css({left, top})
+}
+
+function getPartyPickerLogo(party)
+{
+  if (party.getPartyLogo()) { return party.getPartyLogo() }
+  const colorName = getKeyByValue(PoliticalPartyColors, party.getMarginColors(), true)
+  return colorName ? "Color" + colorName.toTitle() + ".png" : null
+}
+
+function addPartyFromPicker(partyID)
+{
+  if (!politicalParties[partyID] || dropdownPoliticalPartyIDs.includes(partyID)) { return }
+
+  const addButtonIndex = dropdownPoliticalPartyIDs.indexOf(addButtonPartyID)
+  dropdownPoliticalPartyIDs.splice(addButtonIndex < 0 ? dropdownPoliticalPartyIDs.length : addButtonIndex, 0, partyID)
+  currentMapSource.setDropdownPartyIDs(cloneObject(dropdownPoliticalPartyIDs))
+  if (!closePartyPicker()) { displayPartyTotals(true) }
+  autoSaveCurrentUserMap()
 }
 
 function createNewCustomParty()
@@ -558,12 +743,40 @@ async function deleteParty(partyID)
 function displayPartyTotals(overrideCreateDropdowns)
 {
   let partyTotals = getPartyTotals()
+  /* // StateLegCode
+  const isStatePluralitiesOverview = currentMapType.getID() == USAStateLegislatureMapType.getID()
+    && currentViewingState == ViewingState.viewing
+  const partySeatTotals = isStatePluralitiesOverview ? getStateLegislaturePartySeatTotals() : {}
+
+  if (isStatePluralitiesOverview)
+  {
+    if ($("#stateLegislaturePartyTotalsLabel").length == 0)
+    {
+      $("#partyDropdownsBoxContainer").prepend("<div id='stateLegislaturePartyTotalsLabel' style='height:18px; line-height:18px; text-align:center; font-weight:bold;'>State Pluralities (Seats)</div>")
+    }
+    $("#partyDropdownsContainer").css("height", "calc(100% - 18px)")
+  }
+  else
+  {
+    $("#stateLegislaturePartyTotalsLabel").remove()
+    $("#partyDropdownsContainer").css("height", "100%")
+  }
+  */
 
   if (currentMapSource.getID() != NullMapSource.getID() && (!currentMapSource.isCustom() || (showingCompareMap && currentEditingState == EditingState.viewing)))
   {
-    const partyIDs = Object.keys(partyTotals).filter((partyID) => partyTotals[partyID] > 0 && partyID != TossupParty.getID())
+    /* // StateLegCode
+    const partyIDs = [...new Set([...Object.keys(partyTotals), ...Object.keys(partySeatTotals)])]
+      .filter(partyID => partyID != TossupParty.getID()
+        && ((partyTotals[partyID] ?? 0) > 0 || (isStatePluralitiesOverview && (partySeatTotals[partyID] ?? 0) > 0)))
 
-    let topPartyIDs = partyIDs.sort((party1, party2) => partyTotals[party2]-partyTotals[party1])
+    let topPartyIDs = partyIDs.sort((party1, party2) =>
+      (partyTotals[party2] ?? 0) - (partyTotals[party1] ?? 0)
+      || (partySeatTotals[party2] ?? 0) - (partySeatTotals[party1] ?? 0))
+    */
+    const partyIDs = Object.keys(partyTotals)
+      .filter(partyID => partyID != TossupParty.getID() && (partyTotals[partyID] ?? 0) > 0)
+    let topPartyIDs = partyIDs.sort((party1, party2) => partyTotals[party2] - partyTotals[party1])
 
     if (topPartyIDs.length == 0)
     {
@@ -582,7 +795,7 @@ function displayPartyTotals(overrideCreateDropdowns)
     {
       dropdownPoliticalPartyIDs = cloneObject(currentMapSource.getDropdownPartyIDs())
     }
-    if (!dropdownPoliticalPartyIDs.includes(addButtonPartyID) && $("#partyDropdownsContainer").hasClass("showingAddPartyButton") && currentEditingState != EditingState.editing)
+    if (!dropdownPoliticalPartyIDs.includes(addButtonPartyID) && $("#partyDropdownsContainer").hasClass("showingAddPartyButton"))
     {
       dropdownPoliticalPartyIDs.push(addButtonPartyID)
     }
@@ -632,9 +845,16 @@ function displayPartyTotals(overrideCreateDropdowns)
 
     nameElement.html(displayName)
     nameElement.css("font-size", Math.min(parseInt(nameFontSize), maxNameFontSize) + "px")
-    $("#" + partyID + "-votes").html(partyTotals[partyID] ?? 0)
+    const partyTotal = partyTotals[partyID] ?? 0
+    /* // StateLegCode
+    const totalDisplayText = isStatePluralitiesOverview
+      ? `${partyTotal} (${partySeatTotals[partyID] ?? 0})`
+      : String(partyTotal)
+    */
+    const totalDisplayText = String(partyTotal)
+    $("#" + partyID + "-votes").html(totalDisplayText)
     
-    let votesFontSize = getMaxFontSize((100).toString(), possibleFontSizes, partyButtonWidth*(shouldUseSmallButtons ? 0.9 : 0.25))
+    let votesFontSize = getMaxFontSize(totalDisplayText, possibleFontSizes, partyButtonWidth*(shouldUseSmallButtons ? 0.9 : 0.25))
     $("#" + partyID + "-votes").css('font-size', votesFontSize)
   }
   
@@ -647,6 +867,24 @@ function displayPartyTotals(overrideCreateDropdowns)
     $("#" + partyID + "-votes").css('font-size', Math.min(parseInt($("#" + partyID + "-votes").css('font-size')), buttonHeight*buttonHeightFactor) + "px")
   }
 }
+
+/* // StateLegCode
+function getStateLegislaturePartySeatTotals()
+{
+  const partySeatTotals = {}
+  for (const [regionID, regionData] of Object.entries(displayRegionDataArray))
+  {
+    if (shouldHideNonStateRegion(regionID) || !regionData.isSeatCountData) { continue }
+    for (const partyData of regionData.partyVotesharePercentages || [])
+    {
+      const seatCount = Number(partyData.voteshare)
+      if (!Number.isFinite(seatCount) || seatCount < 0) { continue }
+      partySeatTotals[partyData.partyID] = (partySeatTotals[partyData.partyID] || 0) + seatCount
+    }
+  }
+  return partySeatTotals
+}
+*/
 
 function getNonEVDropdownCandidates(partyIDs)
 {

@@ -19,7 +19,7 @@ var displayMapQueue = []
 var isRunningDisplayMapQueue = false
 
 var svgPanZoomController
-var baseOutlineStrokeWidth = null // the #outlines stroke-width at 1x zoom, set in updateSVGViewbox(); used to keep district borders a sensible width as you zoom in
+var baseOutlineStrokeWidths = {} // map view ID -> #outlines stroke-width at 1x zoom
 var svgPanZoomControllerOwnerID = null // which map (by ID) the current controller belongs to, so we know whose pan/zoom to remember
 var savedMapZoomStates = {} // mapID -> {zoom, fx, fy}, so switching maps and coming back restores where you left off
 
@@ -42,6 +42,11 @@ function getRelativeZoomState(controller)
     fx: (svgCenterX - sizes.viewBox.x) / sizes.viewBox.width,
     fy: (svgCenterY - sizes.viewBox.y) / sizes.viewBox.height
   }
+}
+
+function getCurrentMapViewID()
+{
+  return currentMapType.getID() + (currentViewingState == ViewingState.zooming ? ":" + (currentMapZoomRegion ?? "") : "")
 }
 
 function applyRelativeZoomState(controller, state)
@@ -172,6 +177,29 @@ function getMarginPresetMode(){
   return solidMarginEnabled ? "solid" : "standard"
 }
 
+/* // StateLegCode
+function isLegViewMarginProfile(){
+  const mapSourceID = currentMapSource?.getID()
+  return currentMapType?.getID() == USAStateLegislatureMapType.getID()
+    && currentViewingState == ViewingState.viewing
+    && (mapSourceID == "Past-State-Legislature" || mapSourceID == "Past-State-Legislature-Elections")
+}
+
+function shouldPersistMarginPreferences(){
+  return !isLegViewMarginProfile()
+}
+
+function getLegViewMarginPreset(){
+  return {
+    ...(solidMarginEnabled ? {solid: 66.67} : {}),
+    safe: 15,
+    likely: 5,
+    lean: 2,
+    tilt: Number.MIN_VALUE
+  }
+}
+*/
+
 function getMapSpecificMarginPresetScopeKey(){
   const mapTypeID = currentMapType?.getID()
   const mapSourceID = currentMapSource?.getID()
@@ -205,6 +233,10 @@ function getSelectedMarginPresetIndex(){
 }
 
 function setSelectedMarginPresetIndex(index){
+  /* // StateLegCode
+  if (isLegViewMarginProfile()) { return }
+  */
+
   const scopeKey = getMapSpecificMarginPresetScopeKey()
   const presets = getMarginPresetCycleValues()
   const selectedPreset = Number.isInteger(index) ? presets[index] : null
@@ -222,6 +254,10 @@ function setSelectedMarginPresetIndex(index){
 }
 
 function persistSelectedMarginPreset(){
+  /* // StateLegCode
+  if (isLegViewMarginProfile()) { return }
+  */
+
   setCookie(marginPresetCookieName, `${selectedMarginPresetIndices.standard ?? ""},${selectedMarginPresetIndices.solid ?? ""}`)
   setCookie(mapSpecificMarginPresetCookieName, JSON.stringify(selectedMapSpecificMarginPresetIDs))
 }
@@ -262,6 +298,8 @@ function normalizeMarginPresetValues(values){
 }
 
 function getMarginPresetLabel(values){
+  if (values?.name) { return values.name }
+
   return ["lean", "likely", "safe", "solid", "tilt"]
     .map(marginID => values[marginID])
     .filter(value => value != null && value !== Number.MIN_VALUE)
@@ -269,6 +307,13 @@ function getMarginPresetLabel(values){
 }
 
 function getMarginPresetCycleValues(){
+  /* // StateLegCode
+  if (isLegViewMarginProfile())
+  {
+    return [getLegViewMarginPreset()]
+  }
+  */
+
   const presets = solidMarginEnabled ? [...solidMarginPresetValues] : [...standardMarginPresetValues]
   const customMargins = currentMapSource?.getCustomDefaultMargins()
   if (customMargins && (customMargins.solid != null) === solidMarginEnabled &&
@@ -281,6 +326,10 @@ function getMarginPresetCycleValues(){
 }
 
 function getMarginPresetIndex(){
+  /* // StateLegCode
+  if (isLegViewMarginProfile()) { return 0 }
+  */
+
   const presets = getMarginPresetCycleValues()
   const selectedIndex = getSelectedMarginPresetIndex()
   if (Number.isInteger(selectedIndex) && presets[selectedIndex])
@@ -289,7 +338,7 @@ function getMarginPresetIndex(){
   }
 
   const matchingIndex = presets.findIndex(preset => Object.entries(preset)
-    .filter(([key]) => key !== "mapSpecificPresetID")
+    .filter(([key]) => key !== "mapSpecificPresetID" && key !== "name")
     .every(([key, value]) => Number(marginValues[key]) === Number(value)))
   return matchingIndex < 0 ? 0 : matchingIndex
 }
@@ -302,11 +351,11 @@ function getMarginValuesForPreset(baseValues, preset){
 
 function applyMarginPreset(preset){
   marginValues = getMarginValuesForPreset(marginValues, preset)
-  defaultMarginValues = cloneObject(marginValues)
 
   persistSelectedMarginPreset()
   if (!currentMapSource || currentMapSource.getCustomDefaultMargins() == null)
   {
+    defaultMarginValues = cloneObject(marginValues)
     setCookie(marginsCookieName, JSON.stringify({marginValues: marginValues, solidEnabled: solidMarginEnabled}))
   }
 
@@ -322,6 +371,23 @@ function getActiveMarginKeys(){
   return Object.keys(marginNames).filter(marginID => marginID !== "solid" || solidMarginEnabled)
 }
 
+/* // StateLegCode
+function getLegViewMarginValues(baseValues = defaultMarginValues){
+  return fillMissingSolidMarginValues({...baseValues, ...getLegViewMarginPreset()})
+}
+
+function syncStateLegislatureMarginProfile(){
+  if (currentMapType?.getID() != USAStateLegislatureMapType.getID()) { return false }
+
+  const sourceMargins = currentMapSource?.getCustomDefaultMargins()
+  const baseMargins = sourceMargins == null ? defaultMarginValues : fillMissingSolidMarginValues(sourceMargins)
+  marginValues = isLegViewMarginProfile()
+    ? getLegViewMarginValues(baseMargins)
+    : fillMissingSolidMarginValues(baseMargins)
+  return true
+}
+*/
+
 const defaultRegionFillColor = TossupParty.getMarginColors().safe
 const regionFillAnimationDuration = 0.1
 const regionStrokeAnimationDuration = 0.06
@@ -335,7 +401,15 @@ const flipPatternBrightnessFactor = 0.825
 const flipPatternHeight = 7
 const flipPatternWidth = 7
 
-const linkedRegions = [["MD", "MD-button"], ["DE", "DE-button"], ["NJ", "NJ-button"], ["CT", "CT-button"], ["RI", "RI-button"], ["MA", "MA-button", "MA-N"], ["VT", "VT-button"], ["NH", "NH-button"], ["HI", "HI-button"], ["ME-AL", "ME-AL-land", "ME"], ["ME-D1", "ME-D1-land"], ["ME-D2", "ME-D2-land"], ["NE-AL", "NE-AL-land", "NE"], ["NE-D1", "NE-D1-land"], ["NE-D2", "NE-D2-land"], ["NE-D3", "NE-D3-land"]]
+const linkedRegions = [["MD", "MD-button"], ["DE", "DE-button"], ["NJ", "NJ-button"], ["CT", "CT-button"], ["RI", "RI-button"], ["MA", "MA-button", "MA-N"], ["VT", "VT-button"], ["NH", "NH-button"], ["HI", "HI-button"], ["DC", "DC-button"], ["AS", "AS-button"], ["GU", "GU-button"], ["MP", "MP-button"], ["VI", "VI-button"], ["ME-AL", "ME-AL-land", "ME"], ["ME-D1", "ME-D1-land"], ["ME-D2", "ME-D2-land"], ["NE-AL", "NE-AL-land", "NE"], ["NE-D1", "NE-D1-land"], ["NE-D2", "NE-D2-land"], ["NE-D3", "NE-D3-land"]]
+/* // StateLegCode
+const nonStateRegionIDs = new Set(["DC", "PR", "VI", "GU", "MP", "AS"])
+
+function shouldHideNonStateRegion(regionID)
+{
+  return nonStateRegionIDs.has(regionID) && currentMapType.getMapSettingValue("showNonStates") === false
+}
+*/
 
 const noInteractSVGRegionAttribute = "data-nointeract"
 const noCountSVGRegionAttribute = "data-nocount"
@@ -551,7 +625,9 @@ async function reloadForNewMapType(initialLoad, loadMapSource = true)
   createComparePresetDropdownItems()
   createMapSourceDropdownItems()
 
-  currentMapSource = (currentMapType.getCurrentMapSourceID() && currentMapType.getCurrentMapSourceID() in mapSources && !(!currentMapType.getCustomMapEnabled() && currentMapType.getCurrentMapSourceID() == currentMapType.getCustomMapSource().getID())) ? mapSources[currentMapType.getCurrentMapSourceID()] : mapSources[currentMapType.getMapSourceIDs()[0]]
+  const savedMapSourceID = currentMapType.getCurrentMapSourceID()
+  const customMapSource = currentMapType.getCustomMapSource()
+  currentMapSource = (savedMapSourceID && savedMapSourceID in mapSources && !(customMapSource && !currentMapType.getCustomMapEnabled() && savedMapSourceID == customMapSource.getID())) ? mapSources[savedMapSourceID] : mapSources[currentMapType.getMapSourceIDs()[0]]
   
   if (initialLoad)
   {
@@ -687,8 +763,62 @@ async function handleSVGZooming(resolve, svgPath, handleNewSVG, fadeForNewSVG, z
     var stateToShow = svgPath[1]
     if (stateToShow != null)
     {
-      for (let districtPath of $("#mapcontainertmp #outlines")[0].querySelectorAll("*"))
+      /* // StateLegCode
+      const svgElement = $("#mapcontainertmp svg")[0]
+      const firstOCDIDPath = svgElement?.querySelector("[id^='ocd-division/country:us/state:'][id*='/sldl:']")
+      const isOCDIDMap = firstOCDIDPath != null
+      if (isOCDIDMap)
       {
+        svgElement.id = "svgdata"
+        svgElement.setAttribute("data-fit-to-outlines", "true")
+        svgElement.setAttribute("width", "100%")
+        svgElement.setAttribute("height", "100%")
+        svgElement.style.overflow = "visible"
+        let svgDefinitions = svgElement.querySelector("defs")
+        if (!svgDefinitions)
+        {
+          svgDefinitions = document.createElementNS(svgElement.namespaceURI || "http://www.w3.org/2000/svg", "defs")
+          svgElement.insertBefore(svgDefinitions, svgElement.firstChild)
+        }
+        svgDefinitions.id = "svgdefinitions"
+
+        if (!svgElement.querySelector("#outlines"))
+        {
+          const outlines = firstOCDIDPath.parentElement
+          if (!outlines || outlines.tagName.toLowerCase() != "g")
+          {
+            throw new Error("OCDID district SVG paths must be inside an SVG group")
+          }
+          outlines.id = "outlines"
+        }
+        const outlines = svgElement.querySelector("#outlines")
+        outlines.style.stroke = "rgb(24, 25, 34)"
+        outlines.style.strokeWidth = "0.05rem"
+      }
+      */
+
+      const outlines = $("#mapcontainertmp #outlines")[0]
+      if (!outlines)
+      {
+        throw new Error("Zoom SVG is missing its #outlines group")
+      }
+      /* // StateLegCode
+      const hasOCDIDPaths = outlines.querySelector("[id^='ocd-division/country:us/state:'][id*='/sldl:']") != null
+      const ocdidStatePart = `/state:${String(stateToShow).toLowerCase()}/`
+      */
+      for (let districtPath of outlines.querySelectorAll("*"))
+      {
+        /* // StateLegCode
+        if (hasOCDIDPaths)
+        {
+          if (districtPath.id.startsWith("ocd-division/country:us/state:") && districtPath.id.includes("/sldl:") && !districtPath.id.includes(ocdidStatePart))
+          {
+            districtPath.remove()
+          }
+          continue
+        }
+        */
+
         var splitArray = districtPath.id.split(subregionSeparator)
         if ((stateToShow != splitArray[0] && splitArray[0] != "use") || splitArray[1] == "button")
         {
@@ -746,10 +876,25 @@ function setOutlineDivProperties()
 function updateSVGViewbox(svgDiv = $("#mapcontainer #svgdata"), setOutlines = false)
 {
   if (svgDiv.length == 0) return
-  var svgDataBoundingBox = svgDiv[0].getBBox()
+  const shouldFitToOutlines = setOutlines && svgDiv[0].getAttribute("data-fit-to-outlines") == "true"
+  const boundsElement = shouldFitToOutlines ? svgDiv.children("#outlines")[0] : svgDiv[0]
+  if (!boundsElement)
+  {
+    throw new Error("OCDID district SVG is missing its #outlines group")
+  }
+  var svgDataBoundingBox = boundsElement.getBBox()
   if (setOutlines)
   {
-    baseOutlineStrokeWidth = Math.max(svgDataBoundingBox.width/svgDiv.width(), svgDataBoundingBox.height/svgDiv.height())
+    let baseOutlineStrokeWidth
+    if (shouldFitToOutlines)
+    {
+      baseOutlineStrokeWidth = 0.05
+    }
+    else
+    {
+      baseOutlineStrokeWidth = Math.max(svgDataBoundingBox.width/svgDiv.width(), svgDataBoundingBox.height/svgDiv.height())
+    }
+    baseOutlineStrokeWidths[getCurrentMapViewID()] = baseOutlineStrokeWidth
     svgDiv.children("#outlines").css("stroke-width", baseOutlineStrokeWidth + "rem")
   }
   
@@ -859,6 +1004,9 @@ function addDivEventListeners()
     if (e.altKey)
     {
       marginValues = cloneObject(standardMarginValues)
+      /* // StateLegCode
+      syncStateLegislatureMarginProfile()
+      */
       setSelectedMarginPresetIndex(null)
       persistSelectedMarginPreset()
       createMarginEditDropdownItems(currentMapSource.getCustomDefaultMargins() == null)
@@ -1107,6 +1255,9 @@ async function loadDataMap(shouldSetToMax, forceDownload, previousDateOverride, 
   {
     marginValues = cloneObject(defaultMarginValues)
   }
+  /* // StateLegCode
+  syncStateLegislatureMarginProfile()
+  */
   createMarginEditDropdownItems()
 
   // shouldSetToMax = currentMapType.getMapSettingValue("startAtLatest") ? true : shouldSetToMax
@@ -1202,6 +1353,54 @@ function updateCSVParsingIndicator(progress)
 
   lastIndicatorCircleProgress = progress
 }
+
+/* // StateLegCode
+function getMapDatesForCurrentView()
+{
+  const mapDates = currentMapSource?.getMapDates()
+  if (
+    !Array.isArray(mapDates) ||
+    currentViewingState != ViewingState.zooming ||
+    currentMapType.getID() != USAStateLegislatureMapType.getID() ||
+    !currentMapZoomRegion ||
+    !currentMapSource.zoomingDataFunction
+  )
+  {
+    return mapDates
+  }
+
+  const stateID = String(currentMapZoomRegion).toUpperCase()
+  const mapData = currentMapSource.getMapData()
+  return mapDates.filter(mapDate => Object.values(mapData?.[mapDate] || {}).some(regionData =>
+    regionData.state == stateID && !regionData.isHold
+  ))
+  return mapDates
+}
+*/
+
+/* // StateLegCode
+function getLatestStateElectionDate(stateID, referenceDate)
+{
+  const mapDates = currentMapSource?.getMapDates()
+  const mapData = currentMapSource?.getMapData()
+  if (!Array.isArray(mapDates) || !mapData) { return null }
+
+  const normalizedStateID = String(stateID).toUpperCase()
+  const electionDates = mapDates
+    .filter(mapDate => Object.values(mapData[mapDate] || {}).some(regionData =>
+      regionData.state == normalizedStateID && !regionData.isHold
+    ))
+    .map(Number)
+    .sort((date1, date2) => date1 - date2)
+  if (electionDates.length == 0) { return null }
+
+  const referenceTimestamp = referenceDate == null ? NaN : Number(referenceDate)
+  const electionDatesBeforeReference = Number.isFinite(referenceTimestamp)
+    ? electionDates.filter(mapDate => mapDate <= referenceTimestamp)
+    : []
+  return electionDatesBeforeReference[electionDatesBeforeReference.length - 1] ?? electionDates[0]
+}
+*/
 
 function setDataMapDateSliderRange(shouldSetToMax, sliderDivID, sliderTickDivID, mapDates, previousDate)
 {
@@ -1482,7 +1681,10 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
     }
 
     regionData.region = currentRegionData.region
+    /* // StateLegCode
     regionData.state = currentRegionData.state
+    regionData.district = currentRegionData.district
+    */
     regionData.margin = currentRegionData.margin
     regionData.partyID = currentRegionData.partyID
     regionData.isHold = currentRegionData.isHold
@@ -1494,6 +1696,11 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
     regionData.chanceIncumbent = currentRegionData.chanceIncumbent
     regionData.chanceChallenger = currentRegionData.chanceChallenger
     regionData.partyVotesharePercentages = currentRegionData.partyVotesharePercentages
+    /* // StateLegCode
+    regionData.isSeatCountData = currentRegionData.isSeatCountData
+    regionData.seatCountTotal = currentRegionData.seatCountTotal
+    regionData.seatCountLeadingSeats = currentRegionData.seatCountLeadingSeats
+    */
     regionData.seatClass = currentRegionData.seatClass
     regionData.isSpecial = currentRegionData.isSpecial
     regionData.flip = currentRegionData.flip
@@ -1538,7 +1745,7 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
     // Key by map type + which region is zoomed into, so zooming into a *new* region still starts
     // fresh (fit to that region), but continuing to view the same zoomed region across a reload
     // (e.g. the date slider moving) keeps your pan/zoom instead of snapping back to fit.
-    var zoomOwnerID = currentMapType.getID() + ":" + (currentMapZoomRegion ?? "")
+    var zoomOwnerID = getCurrentMapViewID()
 
     if (!svgPanZoomController || svgPanZoomControllerOwnerID != zoomOwnerID || shouldReloadSVG)
     {
@@ -1558,11 +1765,13 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
         svgPanZoomController.destroy()
       }
 
+      const baseOutlineStrokeWidth = baseOutlineStrokeWidths[zoomOwnerID] ?? null
       svgPanZoomController = svgPanZoom('#svgdata', {
         controlIconsEnabled: false,
         fit: true,
         contain: true,
         minZoom: 1,
+        maxZoom: 300,
         zoomScaleSensitivity: 0.4,
         panEnabled: true,
         dblClickZoomEnabled: false,
@@ -1577,13 +1786,23 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
           document.getElementById("svgdefinitions").innerHTML = ""
           generateFlipPatternsFromPartyMap(politicalParties, 1/scale)
 
-          if (currentMapType.getID() == USAHouseMapType.getID() && baseOutlineStrokeWidth != null)
+          if (getCurrentMapViewID() == zoomOwnerID && (currentMapType.getID() == USAHouseMapType.getID()
+            /* // StateLegCode
+            || currentMapType.getID() == USAStateLegislatureMapType.getID()
+            */
+          ) && baseOutlineStrokeWidth != null)
           {
             $("#outlines").css("stroke-width", (baseOutlineStrokeWidth/Math.pow(scale, 0.25)) + "rem")
           }
         }
       })
       svgPanZoomControllerOwnerID = zoomOwnerID
+
+      if (document.getElementById("svgdata").getAttribute("data-fit-to-outlines") == "true")
+      {
+        svgPanZoomController.fit()
+        svgPanZoomController.center()
+      }
 
       if (zoomStateToRestore)
       {
@@ -1606,7 +1825,7 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
   }
   else if (currentViewingState == ViewingState.viewing && (currentMapType.getID() == UKHouseMapType.getID() || (currentMapType.getID() == USAHouseMapType.getID() && currentMapType.getMapSettingValue("showAllDistricts"))))
   {
-    var zoomOwnerID = currentMapType.getID()
+    var zoomOwnerID = getCurrentMapViewID()
 
     if (!svgPanZoomController || svgPanZoomControllerOwnerID != zoomOwnerID || shouldReloadSVG)
     {
@@ -1626,6 +1845,7 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
         svgPanZoomController.destroy()
       }
 
+      const baseOutlineStrokeWidth = baseOutlineStrokeWidths[zoomOwnerID] ?? null
       svgPanZoomController = svgPanZoom('#svgdata', {
         controlIconsEnabled: false,
         fit: true,
@@ -1646,7 +1866,7 @@ async function displayDataMap(dateIndex, reloadPartyDropdowns, fadeForNewSVG, pr
           document.getElementById("svgdefinitions").innerHTML = ""
           generateFlipPatternsFromPartyMap(politicalParties, 1/scale)
 
-          if (currentMapType.getID() == USAHouseMapType.getID() && baseOutlineStrokeWidth != null)
+          if (getCurrentMapViewID() == zoomOwnerID && currentMapType.getID() == USAHouseMapType.getID() && baseOutlineStrokeWidth != null)
           {
             $("#outlines").css("stroke-width", (baseOutlineStrokeWidth/Math.pow(scale, 0.375)) + "rem")
           }
@@ -1700,7 +1920,7 @@ function updateMapElectoralVoteText()
   for (var regionNum in regionIDs)
   {
     var regionID = regionIDs[regionNum]
-    var regionChildren = $("#" + regionID + "-text").children()
+    var regionChildren = $(document.getElementById(regionID + "-text")).children()
 
     var regionEV = currentMapType.getEV(getCurrentDecade(), regionID, (displayRegionDataArray[regionID] || {}), true)
     if (regionEV === undefined || regionEV === null) { continue }
@@ -2178,6 +2398,13 @@ async function zoomOutMap(displayMap = true)
 {
   currentViewingState = ViewingState.viewing
   currentMapZoomRegion = null
+  /* // StateLegCode
+  if (syncStateLegislatureMarginProfile())
+  {
+    createMarginEditDropdownItems(false)
+  }
+  */
+  setDataMapDateSliderRange(false, null, null, currentMapSource.getMapDates())
   
   if (showingCompareMap && currentMapType.getID() == USAPresidentMapType.getID())
   {
@@ -2210,9 +2437,38 @@ function getRegionData(regionID)
   var linkedRegionIDs = baseRegionIDCallback.linkedIDs
 
   var regionData = displayRegionDataArray[regionID]
+  /* // StateLegCode
+  if (regionData == null && currentMapType.getID() == USAStateLegislatureMapType.getID())
+  {
+    const normalizedRegionID = normalizeStateLegislatureOCDID(regionID)
+    if (normalizedRegionID)
+    {
+      const matchingRegionID = Object.keys(displayRegionDataArray).find(displayRegionID =>
+        normalizeStateLegislatureOCDID(displayRegionID) == normalizedRegionID)
+      if (matchingRegionID)
+      {
+        linkedRegionIDs.push(matchingRegionID)
+        regionData = displayRegionDataArray[matchingRegionID]
+      }
+    }
+  }
+  */
 
   return {regionData: regionData, linkedRegionIDs: linkedRegionIDs}
 }
+
+/* // StateLegCode
+function normalizeStateLegislatureOCDID(regionID)
+{
+  const ocdidMatch = /^ocd-division\/country:us\/state:([a-z]{2})\/sldl:(.+)$/i.exec(regionID || "")
+  if (!ocdidMatch) { return null }
+
+  const normalizedDistrict = ocdidMatch[2].split("_").map(districtPart =>
+    /^\d+$/.test(districtPart) ? String(Number(districtPart)) : districtPart.toLowerCase()
+  ).join("_")
+  return `ocd-division/country:us/state:${ocdidMatch[1].toLowerCase()}/sldl:${normalizedDistrict}`
+}
+*/
 
 function getBaseRegionID(regionID)
 {
@@ -2249,7 +2505,12 @@ async function updateRegionFillColors(regionIDsToUpdate, regionData, shouldUpdat
 {
   if (regionData == null) { return }
 
+  const mapCurrentSeatsSetting = currentMapType.getMapSettingValue("mapCurrentSeats")
   var fillColor
+  var shouldUseSolidFullVoteShareColor = false
+  /* // StateLegCode
+  var shouldHide = shouldHideNonStateRegion(regionData.region)
+  */
   var shouldHide = false
 
   var isDisabledOrTossup = regionData.partyID == null || regionData.partyID == TossupParty.getID() || (regionData.disabled == true && !currentMapType.getMapSettingValue("mapCurrentSeats"))
@@ -2304,7 +2565,13 @@ async function updateRegionFillColors(regionIDsToUpdate, regionData, shouldUpdat
   }
   else
   {
+    /* // StateLegCode
+    var marginIndex = regionData.partyID == TiedParty.getID()
+      ? (regionData.isSeatCountData && regionData.isHold && mapCurrentSeatsSetting === true ? "current" : "likely")
+      : getMarginIndexForValue(regionData.margin, regionData)
+    */
     var marginIndex = getMarginIndexForValue(regionData.margin, regionData)
+    shouldUseSolidFullVoteShareColor = marginIndex == "solid" && hasFullVoteShareWin(regionData)
     fillColor = getMarginColorForIndex(politicalParties[regionData.partyID].getMarginColors(), marginIndex)
   }
   
@@ -2327,6 +2594,13 @@ async function updateRegionFillColors(regionIDsToUpdate, regionData, shouldUpdat
 
     if (textLabel != null)
     {
+      /* // StateLegCode
+      const shouldShowHeldSeatLabel = mapCurrentSeatsSetting === "full"
+        && regionData.isHold
+        && regionData.partyID != TossupParty.getID()
+      textLabel.style.fill = regionData.disabled && !shouldShowHeldSeatLabel ? "gray" : "white"
+      textLabel.style.display = shouldHide ? "none" : ""
+      */
       textLabel.style.fill = regionData.disabled ? "gray" : "white"
     }
   }
@@ -2364,23 +2638,31 @@ async function updateRegionFillColors(regionIDsToUpdate, regionData, shouldUpdat
 
   if (fillColor == null) { return }
 
-  if (!isDisabledOrTossup && currentMapType.getMapSettingValue("flipStates") && regionData.flip && !(canUseVoteSplitsForColor && currentViewingState == ViewingState.splitVote))
+  if (!isDisabledOrTossup && currentMapType.getMapSettingValue("flipStates") && regionData.flip && !shouldUseSolidFullVoteShareColor && !(canUseVoteSplitsForColor && currentViewingState == ViewingState.splitVote))
   {
     var patternID = generateFlipPattern(fillColor)
     fillColor = "url(#" + patternID + ")"
   }
   
-  const mapCurrentSeatsSetting = currentMapType.getMapSettingValue("mapCurrentSeats")
-
   for (var regionIDNum in regionIDsToUpdate)
   {
-    var regionDiv = $("#" + regionIDsToUpdate[regionIDNum])
+    var regionDiv = $(document.getElementById(regionIDsToUpdate[regionIDNum]))
     regionDiv.css('animation-fill-mode', 'forwards')
     regionDiv.css('fill', fillColor)
 
     regionDiv.css('display', shouldHide ? 'none' : 'inherit')
 
-    if (regionData.disabled == true && (!currentMapSource.isCustom() || mapCurrentSeatsSetting === false) && !(mapCurrentSeatsSetting === true && regionData.isHold))
+    /* // StateLegCode
+    const shouldAllowHeldStateZoom = currentMapType.getID() == USAStateLegislatureMapType.getID()
+      && currentViewingState == ViewingState.viewing
+      && regionData.isHold
+      && regionData.partyID != TossupParty.getID()
+    */
+    if (regionData.disabled == true && (!currentMapSource.isCustom() || mapCurrentSeatsSetting === false) && !(mapCurrentSeatsSetting && regionData.isHold)
+      /* // StateLegCode
+      && !shouldAllowHeldStateZoom
+      */
+    )
     {
       regionDiv.css('pointer-events', 'none')
     }
@@ -2396,6 +2678,7 @@ async function updateRegionFillColors(regionIDsToUpdate, regionData, shouldUpdat
   }
 }
 
+/* // StateLegCode
 function getRegionNameCandidates(regionData)
 {
   if (regionData == null) { return [] }
@@ -2417,9 +2700,13 @@ function isSittingRegion(regionData)
 {
   return getRegionNameCandidates(regionData).some(candidate => /\bsitting\b/i.test(String(candidate)))
 }
+*/
 
 function hasFullVoteShareWin(regionData)
 {
+  /* // StateLegCode
+  if (regionData?.isSeatCountData) { return false }
+  */
   if (regionData == null) { return false }
 
   if (Number.isFinite(regionData.margin) && Math.abs(regionData.margin) >= 100)
@@ -2437,7 +2724,12 @@ function hasFullVoteShareWin(regionData)
 
 function getMarginIndexForValue(margin, regionData)
 {
-  if (regionData.isHold || (regionData.disabled && regionData.partyID != TossupParty.getID()) || isSittingRegion(regionData))
+  /* // StateLegCode
+  const mapCurrentSeatsSetting = currentMapType.getMapSettingValue("mapCurrentSeats")
+  const shouldUseCurrentSeatColor = mapCurrentSeatsSetting !== "full"
+  if ((shouldUseCurrentSeatColor && (regionData.isHold || (regionData.disabled && regionData.partyID != TossupParty.getID()))) || isSittingRegion(regionData))
+  */
+  if (regionData.isHold || (regionData.disabled && regionData.partyID != TossupParty.getID()))
   {
     return "current"
   }
@@ -2445,14 +2737,72 @@ function getMarginIndexForValue(margin, regionData)
   // Using real margin for colors now
   // const roundedMargin = getRoundedMarginValue(margin)
   
+  /* // StateLegCode
   const shouldSkipSolidColors = isListSeatRegion(regionData)
   if (!shouldSkipSolidColors && hasFullVoteShareWin(regionData))
+  */
+  if (hasFullVoteShareWin(regionData))
   {
     return "solid"
   }
 
+  /* // StateLegCode
+  if (regionData.isSeatCountData)
+  {
+    const seatMargin = Math.abs(Number(margin))
+    const totalSeats = Number(regionData.seatCountTotal)
+    const leadingSeats = Number(regionData.seatCountLeadingSeats ?? regionData.partyVotesharePercentages?.[0]?.voteshare)
+    if (!Number.isFinite(seatMargin) || !Number.isFinite(totalSeats) || totalSeats <= 0 || !Number.isFinite(leadingSeats))
+    {
+      return "tilt"
+    }
+
+    const seatShare = leadingSeats / totalSeats
+    const meetsSolidSeatThreshold = isLegViewMarginProfile()
+      ? seatShare >= 2 / 3
+      : seatShare > 2 / 3
+    if (solidMarginEnabled && !shouldSkipSolidColors && meetsSolidSeatThreshold)
+    {
+      return "solid"
+    }
+
+    if (isLegViewMarginProfile())
+    {
+      if (seatMargin < marginValues.lean)
+      {
+        return "tilt"
+      }
+      if (seatMargin >= marginValues.safe)
+      {
+        return "safe"
+      }
+      if (seatMargin >= marginValues.likely)
+      {
+        return "likely"
+      }
+      return "lean"
+    }
+
+    if (seatMargin <= 1)
+    {
+      return "tilt"
+    }
+    if (seatMargin >= 15)
+    {
+      return "safe"
+    }
+    if (seatMargin >= 5)
+    {
+      return "likely"
+    }
+    return "lean"
+  }
+  */
+
+  /* // StateLegCode
   const marginNamesToConsider = shouldSkipSolidColors ? getActiveMarginKeys().filter(marginName => marginName !== "solid") : getActiveMarginKeys()
-  for (var marginName of marginNamesToConsider)
+  */
+  for (var marginName of getActiveMarginKeys())
   {
     if (Math.abs(margin) >= marginValues[marginName])
     {
@@ -2531,6 +2881,9 @@ function getPartyTotals(includeFlipData, includeZeroVoteTossups = false)
 
   for (var regionID in regionDataArray)
   {
+    /* // StateLegCode
+    if (shouldHideNonStateRegion(regionID)) { continue }
+    */
     if (regionID == nationalPopularVoteID || regionID.endsWith(subregionSeparator + statePopularVoteDistrictID)) { continue }
     var regionData = regionDataArray[regionID]
     if (regionData.disabled && (!regionData.isHold || (regionData.partyID == TossupParty.getID() && !regionData.electionDate && !regionData.candidateName))) { continue }

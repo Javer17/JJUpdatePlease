@@ -577,6 +577,30 @@ async function applyCompareToCustomMap(shouldResetRound = false)
       }
     }
 
+    /* // StateLegCode
+    const isSeatCountComparison = compareRegionData0?.isSeatCountData || compareRegionData1?.isSeatCountData
+    if (isSeatCountComparison && (
+      !compareRegionData0 ||
+      !compareRegionData1 ||
+      compareRegionData0.disabled == true ||
+      compareRegionData1.disabled == true ||
+      compareRegionData0.isHold == true ||
+      compareRegionData1.isHold == true
+    ))
+    {
+      resultMapArray[regionID] = {
+        partyID: TossupParty.getID(),
+        margin: 0,
+        partyVotesharePercentages: [],
+        seatCountTotal: 0,
+        seatCountLeadingSeats: 0,
+        isSeatCountData: true,
+        hideMarginText: true,
+        disabled: true,
+        isHold: false
+      }
+    }
+    */
     if (compareRegionData0 && compareRegionData0.partyID == TossupParty.getID())
     {
       resultMapArray[regionID] = cloneObject(compareRegionData0)
@@ -590,6 +614,20 @@ async function applyCompareToCustomMap(shouldResetRound = false)
     else
     {
       resultMapArray[regionID] = {}
+      /* // StateLegCode
+      if (compareRegionData0.isSeatCountData)
+      {
+        Object.assign(resultMapArray[regionID], {
+          isSeatCountData: true,
+          seatCountTotal: compareRegionData0.seatCountTotal,
+          seatCountLeadingSeats: compareRegionData0.seatCountLeadingSeats,
+          hideMarginText: compareRegionData0.hideMarginText,
+          disabled: compareRegionData0.disabled,
+          isHold: compareRegionData0.isHold,
+          flip: compareRegionData0.flip
+        })
+      }
+      */
 
       let compareRegionData1RemappedVoteshares = compareRegionData1.partyVotesharePercentages
       if (compareRegionData0.partyVotesharePercentages && compareRegionData1RemappedVoteshares)
@@ -746,6 +784,26 @@ async function applyCompareToCustomMap(shouldResetRound = false)
             candidateData.order = candidateOn == 0 ? 0 : candidateOn+1
           })
         }
+
+        /* // StateLegCode
+        if (compareRegionData0.isSeatCountData && compareRegionData1.isSeatCountData)
+        {
+          const seatCountChanges = resultMapArray[regionID].partyVotesharePercentages
+            .filter(candidateData => candidateData.partyID != TiedParty.getID() && candidateData.partyID != TossupParty.getID())
+            .sort((candidateData1, candidateData2) => candidateData2.voteshare - candidateData1.voteshare)
+          resultMapArray[regionID].partyVotesharePercentages = seatCountChanges
+          const partiesForMargin = seatCountChanges.filter(candidateData => candidateData.partyID != UnknownParty.getID())
+          const changingParties = partiesForMargin.filter(candidateData => candidateData.voteshare != 0)
+          const rankedParties = changingParties.length > 0 ? changingParties : partiesForMargin
+          if (rankedParties.length > 0)
+          {
+            const leadingChange = rankedParties[0]
+            const margin = leadingChange.voteshare - (rankedParties[1]?.voteshare ?? 0)
+            resultMapArray[regionID].partyID = margin == 0 ? TiedParty.getID() : leadingChange.partyID
+            resultMapArray[regionID].margin = Math.abs(margin)
+          }
+        }
+        */
       }
     }
   }

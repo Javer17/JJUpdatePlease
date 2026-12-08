@@ -21,7 +21,7 @@ class PoliticalParty
 
   getNames()
   {
-    return this.names
+    return this.names.filter(name => typeof name == "string")
   }
 
   getShortName()
@@ -144,36 +144,37 @@ const PoliticalPartyColors = {                                                  
 }
 
 // Colors
-const RedColor = new PoliticalParty("Red" , ["Red Color"], "Red", "Red", PoliticalPartyColors.red, "ColorRed.png")
-const ScarletColor = new PoliticalParty("Scarlet" , ["Scarlet Color"], "Scarlet", "Scarlet", PoliticalPartyColors.scarlet, "ColorScarlet.png")
-const OrangeColor = new PoliticalParty("Orange" , ["Orange Color"], "Orange", "Orange", PoliticalPartyColors.orange, "ColorOrange.png")
-const YellowColor = new PoliticalParty("Yellow" , ["Yellow Color"], "Yellow", "Yellow", PoliticalPartyColors.yellow, "ColorYellow.png")
-const OliveColor = new PoliticalParty("Olive" , ["Olive Color"], "Olive", "Olive", PoliticalPartyColors.olive, "ColorOlive.png")
-const LimeColor = new PoliticalParty("Lime" , ["Lime Color"], "Lime", "Lime", PoliticalPartyColors.lime, "ColorLime.png")
-const GreenColor = new PoliticalParty("Green" , ["Green Color"], "Green", "Green", PoliticalPartyColors.green, "ColorGreen.png")
-const ForestColor = new PoliticalParty("Forest" , ["Forest Color"], "Forest", "Forest", PoliticalPartyColors.forest, "ColorForest.png")
-const WillowColor = new PoliticalParty("Willow" , ["Willow Color"], "Willow", "Willow", PoliticalPartyColors.willow, "ColorWillow.png")
-const TealColor = new PoliticalParty("Teal" , ["Teal Color"], "Teal", "Teal", PoliticalPartyColors.teal, "ColorTeal.png")
-const CyanColor = new PoliticalParty("Cyan" , ["Cyan Color"], "Cyan", "Cyan", PoliticalPartyColors.cyan, "ColorCyan.png")
-const AquaColor = new PoliticalParty("Aqua" , ["Aqua Color"], "Aqua", "Aqua", PoliticalPartyColors.aqua, "ColorAqua.png")
-const BlueColor = new PoliticalParty("Blue" , ["Blue Color"], "Blue", "Blue", PoliticalPartyColors.blue, "ColorBlue.png")
-const BlurpleColor = new PoliticalParty("Blurple" , ["Blurple Color"], "Blurple", "Blurple", PoliticalPartyColors.blurple, "ColorBlurple.png")
-const VioletColor = new PoliticalParty("Violet" , ["Violet Color"], "Violet", "Violet", PoliticalPartyColors.violet, "ColorViolet.png")
-const PurpleColor = new PoliticalParty("Purple" , ["Purple Color"], "Purple", "Purple", PoliticalPartyColors.purple, "ColorPurple.png")
-const MagentaColor = new PoliticalParty("Magenta" , ["Magenta Color"], "Magenta", "Magenta", PoliticalPartyColors.magenta, "ColorMagenta.png")
-const PinkColor = new PoliticalParty("Pink" , ["Pink Color"], "Pink", "Pink", PoliticalPartyColors.pink, "ColorPink.png")
-const PlumColor = new PoliticalParty("Plum", ["Plum Color"], "Plum", "Plum", PoliticalPartyColors.plum, "ColorPlum.png")
-const BrownColor = new PoliticalParty("Brown" , ["Brown Color"], "Brown", "Brown", PoliticalPartyColors.brown, "ColorBrown.png")
-const TanColor = new PoliticalParty("Tan" , ["Tan Color"], "Tan", "Tan", PoliticalPartyColors.tan, "ColorTan.png")
-const MaroonColor = new PoliticalParty("Maroon" , ["Maroon Color"], "Maroon", "Maroon", PoliticalPartyColors.maroon, "ColorMaroon.png")
-const CharColor = new PoliticalParty("Char" , ["Char Color"], "Char", "Char", PoliticalPartyColors.char, "ColorChar.png")
-const GrayColor = new PoliticalParty("Gray" , ["Gray Color"], "Gray", "Gray", PoliticalPartyColors.gray, "ColorGray.png")
+const RedColor = new PoliticalParty("Red" , ["Red Color", "redc"], "Red", "Red", PoliticalPartyColors.red, "ColorRed.png")
+const ScarletColor = new PoliticalParty("Scarlet" , ["Scarlet Color", "scarletc"], "Scarlet", "Scarlet", PoliticalPartyColors.scarlet, "ColorScarlet.png")
+const OrangeColor = new PoliticalParty("Orange" , ["Orange Color", "orangec"], "Orange", "Orange", PoliticalPartyColors.orange, "ColorOrange.png")
+const YellowColor = new PoliticalParty("Yellow" , ["Yellow Color", "yellowc"], "Yellow", "Yellow", PoliticalPartyColors.yellow, "ColorYellow.png")
+const OliveColor = new PoliticalParty("Olive" , ["Olive Color", "olivec"], "Olive", "Olive", PoliticalPartyColors.olive, "ColorOlive.png")
+const LimeColor = new PoliticalParty("Lime" , ["Lime Color", "limec"], "Lime", "Lime", PoliticalPartyColors.lime, "ColorLime.png")
+const GreenColor = new PoliticalParty("Green" , ["Green Color", "greenc"], "Green", "Green", PoliticalPartyColors.green, "ColorGreen.png")
+const ForestColor = new PoliticalParty("Forest" , ["Forest Color", "forestc"], "Forest", "Forest", PoliticalPartyColors.forest, "ColorForest.png")
+const WillowColor = new PoliticalParty("Willow" , ["Willow Color", "willowc"], "Willow", "Willow", PoliticalPartyColors.willow, "ColorWillow.png")
+const TealColor = new PoliticalParty("Teal" , ["Teal Color", "tealc"], "Teal", "Teal", PoliticalPartyColors.teal, "ColorTeal.png")
+const CyanColor = new PoliticalParty("Cyan" , ["Cyan Color", "cyanc"], "Cyan", "Cyan", PoliticalPartyColors.cyan, "ColorCyan.png")
+const AquaColor = new PoliticalParty("Aqua" , ["Aqua Color", "aquac"], "Aqua", "Aqua", PoliticalPartyColors.aqua, "ColorAqua.png")
+const BlueColor = new PoliticalParty("Blue" , ["Blue Color", "bluec"], "Blue", "Blue", PoliticalPartyColors.blue, "ColorBlue.png")
+const BlurpleColor = new PoliticalParty("Blurple" , ["Blurple Color", "blurplec"], "Blurple", "Blurple", PoliticalPartyColors.blurple, "ColorBlurple.png")
+const VioletColor = new PoliticalParty("Violet" , ["Violet Color", "violetc"], "Violet", "Violet", PoliticalPartyColors.violet, "ColorViolet.png")
+const PurpleColor = new PoliticalParty("Purple" , ["Purple Color", "purplec"], "Purple", "Purple", PoliticalPartyColors.purple, "ColorPurple.png")
+const MagentaColor = new PoliticalParty("Magenta" , ["Magenta Color", "magentac"], "Magenta", "Magenta", PoliticalPartyColors.magenta, "ColorMagenta.png")
+const PinkColor = new PoliticalParty("Pink" , ["Pink Color", "pinkc"], "Pink", "Pink", PoliticalPartyColors.pink, "ColorPink.png")
+const PlumColor = new PoliticalParty("Plum", ["Plum Color", "plumc"], "Plum", "Plum", PoliticalPartyColors.plum, "ColorPlum.png")
+const BrownColor = new PoliticalParty("Brown" , ["Brown Color", "brownc"], "Brown", "Brown", PoliticalPartyColors.brown, "ColorBrown.png")
+const TanColor = new PoliticalParty("Tan" , ["Tan Color", "tanc"], "Tan", "Tan", PoliticalPartyColors.tan, "ColorTan.png")
+const MaroonColor = new PoliticalParty("Maroon" , ["Maroon Color", "maroonc"], "Maroon", "Maroon", PoliticalPartyColors.maroon, "ColorMaroon.png")
+const CharColor = new PoliticalParty("Char" , ["Char Color", "charc"], "Char", "Char", PoliticalPartyColors.char, "ColorChar.png")
+const GrayColor = new PoliticalParty("Gray" , ["Gray Color", "grayc"], "Gray", "Gray", PoliticalPartyColors.gray, "ColorGray.png")
 // Main Parties
 
 const DemocraticParty = new PoliticalParty(
   "DEM",
-  ["Democratic", "Democrat",
-   "Jacksonian Democrat", "Anti-Nebraska Democrat", "Pre-War Democrat", "Unionist Democrat"
+  ["Democratic", "Democrat", "Dem", "D", "(D)", // Regular
+   "democrat/wor", "democratic/working families", "democrat/wtp", "democrat/independent/workingfamilies", "democratic/republican/conservative", "democratic/people over politics", "democratic/people first", "democratic/mohawk valley 1st", "democratic/conservative", "democrat/broadband", "dem/wor/ind", "democrat/independent/workingfamilies", "democratfarmerlabor", "democratic-farmer-labor", "democraticfarmerlabor", "democratic / republican",// Other (Local) Caucuses
+   "Jacksonian Democrat", "Anti-Nebraska Democrat", "Pre-War Democrat", "Unionist Democrat" // Historical Caucuses
   ],
   "Dem",
   "Democratic",
@@ -183,8 +184,9 @@ const DemocraticParty = new PoliticalParty(
 
 const RepublicanParty = new PoliticalParty(
   "REP",
-  ["Republican",
-   "National Union", "Union Republican"
+  ["Republican", "Rep", ,"R", "(R)", // Regular
+   "republican/conservative", // Other (Local) Caucuses
+   "National Union", "Union Republican" // Historical Caucuses
   ],
   "Rep",
   "Republican",
@@ -198,6 +200,14 @@ const TossupParty = new PoliticalParty(
   "Tossup",
   null,
   {current: "#6c6e74", safe: "#6c6e74", likely: "#6c6e74", lean: "#6c6e74", tilt: "#6c6e74"}
+)
+
+const TiedParty = new PoliticalParty(
+  "TIED",
+  ["Tied"],
+  "Tied",
+  "Tied",
+  PoliticalPartyColors.purple
 )
 
 const IndependentGenericParty = new PoliticalParty(
@@ -443,6 +453,80 @@ const ProgressiveParty = new PoliticalParty(
   "Progressive",
   PoliticalPartyColors.green,
   "ColorGreen.png",
+)
+
+// Local & Puerto Riqueñan Parties
+
+const VermontProgressiveParty = new PoliticalParty(
+  "VTPro",
+  ["VT Progressive", "Vermont Progressive", "Progressive", "VTProgressive"],
+  "VTPro",
+  "VT Progressive",
+  PoliticalPartyColors.maroon,
+  "VTPROG.png",
+)
+
+const PRNewProgressiveParty = new PoliticalParty(
+  "PNP",
+  ["PNP", "New Progressive Party"],
+  "PRPNP",
+  "PRPNP",
+  PoliticalPartyColors.blurple,
+  "PRPNP.png",
+)
+
+const PRPopularDemocraticParty = new PoliticalParty(
+  "PPD",
+  ["PPD", "Popular Democratic Party"],
+  "PRPPD",
+  "PRPPD",
+  PoliticalPartyColors.red,
+  "PRPPD.png",
+)
+
+const PRPuertoRicanIndpendenceParty = new PoliticalParty(
+  "PIP",
+  ["PIP", "Puerto Rican Independence Party"],
+  "PRPIP",
+  "PRPIP",
+  PoliticalPartyColors.green,
+  "PRPIP.png",
+)
+
+const PRProjectDignity = new PoliticalParty(
+  "PD",
+  ["PD", "Proyecto Dignidad"],
+  "PRPD",
+  "PRPD",
+  PoliticalPartyColors.cyan,
+  "PRPD.png",
+)
+
+const PRCitizensVictoryMovement = new PoliticalParty(
+  "MVC",
+  ["MVC", "Movimiento Victoria Ciudadana"],
+  "PRMVC",
+  "PRMVC",
+  PoliticalPartyColors.tan,
+  "PRMVC.png",
+)
+
+const USVIIndependentCitizensMovement = new PoliticalParty(
+  "ICM",
+  ["ICM", "Independent Citizens Movement"],
+  "USVI-ICM",
+  "USVI-ICM",
+  PoliticalPartyColors.scarlet,
+  "USVIICM.png",
+)
+
+const CNMICovenantParty = new PoliticalParty(
+  "CNMI-CP",
+  ["Covenant"],
+  "CNMI-CP",
+  "CNMI-CP",
+  PoliticalPartyColors.willow,
+  "CNMICP.png",
 )
 
 // Independent Candidates

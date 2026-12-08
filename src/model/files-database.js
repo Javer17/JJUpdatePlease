@@ -41,23 +41,27 @@ class FilesDatabase
   async insertFile(sourceID, fileText, self)
   {
     self = self || this
+    let db
 
     try
     {
-      let db = await self.openDatabase()
+      db = await self.openDatabase()
       if (db == null) { return }
       let transaction = db.transaction(self.storeName, 'readwrite')
-      let store = transaction.objectStore(self.storeName)
-
-      store.put({text: fileText, updatedAt: self.sourceUpdatedTimesData ? (self.sourceUpdatedTimesData[sourceID] ? self.sourceUpdatedTimesData[sourceID] : Date.now()) : 0}, sourceID)
-
-      transaction.oncomplete = function() {
-        db.close()
-      }
+      transaction.objectStore(self.storeName).put({text: fileText, updatedAt: self.sourceUpdatedTimesData ? (self.sourceUpdatedTimesData[sourceID] ? self.sourceUpdatedTimesData[sourceID] : Date.now()) : 0}, sourceID)
+      await new Promise((resolve, reject) => {
+        transaction.oncomplete = resolve
+        transaction.onerror = () => reject(transaction.error)
+        transaction.onabort = () => reject(transaction.error)
+      })
     }
     catch (error)
     {
       console.log(error)
+    }
+    finally
+    {
+      db?.close()
     }
   }
 

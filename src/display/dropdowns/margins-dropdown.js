@@ -2,6 +2,9 @@ let editMarginID = null
 
 function createMarginEditDropdownItems(shouldSetDefault)
 {
+  /* // StateLegCode
+  if (shouldSetDefault && shouldPersistMarginPreferences())
+  */
   if (shouldSetDefault)
   {
     setCookie(marginsCookieName, JSON.stringify({marginValues: marginValues, solidEnabled: solidMarginEnabled}))
@@ -18,7 +21,11 @@ function createMarginEditDropdownItems(shouldSetDefault)
   {
     if (marginID == "tilt") { continue } // Hardcoding tilt to be excluded
     $("#marginsDropdownContainer").append("<div class='dropdown-separator'></div>")
-    $("#marginsDropdownContainer").append("<a id='" + marginID + "-edit' onclick='toggleMarginEditing(\"" + marginID + "\", this)'>" + marginNames[marginID] + "<span style='float: right; font-family: \"Bree5erif-Mono\"'>" + marginValues[marginID] + "</span></a>")
+    /* // StateLegCode
+    const editAction = isLegViewMarginProfile() ? "" : " onclick='toggleMarginEditing(\"" + marginID + "\", this)'"
+    */
+    const editAction = " onclick='toggleMarginEditing(\"" + marginID + "\", this)'"
+    $("#marginsDropdownContainer").append("<a id='" + marginID + "-edit'" + editAction + ">" + marginNames[marginID] + "<span style='float: right; font-family: \"Bree5erif-Mono\"'>" + marginValues[marginID] + "</span></a>")
   }
   
   addResetMarginsRow()
@@ -28,15 +35,23 @@ function addMarginPresetRow()
 {
   const presets = getMarginPresetCycleValues()
   const presetLabel = getMarginPresetLabel(presets[getMarginPresetIndex()])
+  /* // StateLegCode
+  const presetTitle = isLegViewMarginProfile() ? "🎯 LegView" : "🎯 Preset"
+  */
+  const presetTitle = "🎯 Preset"
 
   $("#marginsDropdownContainer").append("<a id='margin-preset' onclick='cycleMarginPreset(1)' oncontextmenu='cycleMarginPreset(-1); return false' style='display:flex; width:100%; justify-content:space-between; align-items:center; padding: 10px 10px; box-sizing:border-box; overflow:hidden; min-width:0;'>" +
-    "<span style='display:inline-flex; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; margin-right: 1.5rem;'>🎯 Preset</span>" +
+    "<span style='display:inline-flex; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; margin-right: 1.5rem;'>" + presetTitle + "</span>" +
     "<span style='font-family: \"Bree5erif-Mono\"; opacity: 0.8; flex:0 0 auto; white-space:nowrap;'>" + presetLabel + "</span>" +
     "</a>")
 }
 
 function cycleMarginPreset(direction = 1)
 {
+  /* // StateLegCode
+  if (isLegViewMarginProfile()) { return }
+  */
+
   const presets = getMarginPresetCycleValues()
   const currentIndex = getMarginPresetIndex()
   const nextIndex = (currentIndex + direction + presets.length) % presets.length
@@ -47,7 +62,11 @@ function cycleMarginPreset(direction = 1)
 
 function addSolidMarginToggleRow()
 {
-  $("#marginsDropdownContainer").append("<a id='toggle-solid-margin' onclick='toggleSolidMargin()' style='display:flex; width:100%; justify-content:space-between; align-items:center; padding: 10px 10px; box-sizing:border-box; overflow:hidden; min-width:0;'>" +
+  /* // StateLegCode
+  const toggleAction = isLegViewMarginProfile() ? "" : " onclick='toggleSolidMargin()'"
+  */
+  const toggleAction = " onclick='toggleSolidMargin()'"
+  $("#marginsDropdownContainer").append("<a id='toggle-solid-margin'" + toggleAction + " style='display:flex; width:100%; justify-content:space-between; align-items:center; padding: 10px 10px; box-sizing:border-box; overflow:hidden; min-width:0;'>" +
     "<span style='display:inline-flex; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; margin-right: 1.5rem;'>➕Solid</span>" +
     "<span style='font-family: \"Bree5erif-Mono\"; opacity: 0.8; flex:0 0 auto; white-space:nowrap;'>" + (solidMarginEnabled ? "Enabled" : "Disabled") + "</span>" +
     "</a>")
@@ -109,6 +128,9 @@ function toggleMarginEditing(marginID, div)
 
     marginValues[editMarginID] = marginValueToSet
     persistSelectedMarginPreset()
+    /* // StateLegCode
+    if (shouldRefreshMap && currentMapSource.getCustomDefaultMargins() == null && shouldPersistMarginPreferences())
+    */
     if (shouldRefreshMap && currentMapSource.getCustomDefaultMargins() == null)
     {
       setCookie(marginsCookieName, JSON.stringify({marginValues: marginValues, solidEnabled: solidMarginEnabled}))
@@ -193,16 +215,23 @@ function addResetMarginsRow()
 
 function resetMargins()
 {
+  /* // StateLegCode
+  if (isLegViewMarginProfile()) { return }
+  */
+
   const presets = getMarginPresetCycleValues()
   const selectedPreset = presets[getMarginPresetIndex()]
   marginValues = getMarginValuesForPreset(marginValues, selectedPreset)
-  defaultMarginValues = cloneObject(marginValues)
+  const hasCustomMarginDefaults = currentMapSource.getCustomDefaultMargins() != null
+  if (!hasCustomMarginDefaults)
+  {
+    defaultMarginValues = cloneObject(marginValues)
+  }
   persistSelectedMarginPreset()
 
-  if (currentMapSource.getCustomDefaultMargins() == null)
+  if (!hasCustomMarginDefaults)
   {
     setCookie(marginsCookieName, JSON.stringify({marginValues: marginValues, solidEnabled: solidMarginEnabled}))
-    defaultMarginValues = cloneObject(marginValues)
   }
   
   if (showingDataMap)
@@ -210,15 +239,24 @@ function resetMargins()
     displayDataMap()
   }
   
-  createMarginEditDropdownItems(currentMapSource.getCustomDefaultMargins() == null)
+  createMarginEditDropdownItems(!hasCustomMarginDefaults)
 }
 
 function toggleSolidMargin()
 {
+  /* // StateLegCode
+  if (isLegViewMarginProfile()) { return }
+  */
+
   solidMarginEnabled = !solidMarginEnabled
+  const hasCustomMarginDefaults = currentMapSource.getCustomDefaultMargins() != null
+  /* // StateLegCode
+  const shouldPersist = !hasCustomMarginDefaults && shouldPersistMarginPreferences()
+  */
+  const shouldPersist = !hasCustomMarginDefaults
   const selectedIndex = getSelectedMarginPresetIndex()
 
-  if (currentMapSource.getCustomDefaultMargins() == null)
+  if (!hasCustomMarginDefaults)
   {
     if (solidMarginEnabled)
     {
@@ -239,10 +277,13 @@ function toggleSolidMargin()
   if (Number.isInteger(selectedIndex) && presets[selectedIndex])
   {
     marginValues = getMarginValuesForPreset(marginValues, presets[selectedIndex])
-    defaultMarginValues = cloneObject(marginValues)
+    if (shouldPersist)
+    {
+      defaultMarginValues = cloneObject(marginValues)
+    }
   }
   persistSelectedMarginPreset()
-  if (currentMapSource.getCustomDefaultMargins() == null)
+  if (shouldPersist)
   {
     setCookie(marginsCookieName, JSON.stringify({marginValues: marginValues, solidEnabled: solidMarginEnabled}))
   }
@@ -251,7 +292,7 @@ function toggleSolidMargin()
   {
     toggleMarginEditing()
   }
-  createMarginEditDropdownItems(currentMapSource.getCustomDefaultMargins() == null)
+  createMarginEditDropdownItems(!hasCustomMarginDefaults)
   if (showingDataMap)
   {
     displayDataMap()

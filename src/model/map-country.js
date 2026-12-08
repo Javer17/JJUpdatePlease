@@ -55,18 +55,19 @@ class MapCountry
   }
   
   
-  setPoliticalPartyData(politicalParties, defaultDropdownPartyIDs, mainPoliticalPartyIDs, majorThirdPartyCandidateIDs, partyOrderingMarkers = {})
+  setPoliticalPartyData(politicalParties, defaultDropdownPartyIDs, mainPoliticalPartyIDs, majorThirdPartyCandidateIDs, partyOrderingMarkers = {}, coalitionPartyIDs = [])
   {
     this.politicalParties = politicalParties
     this.defaultDropdownPartyIDs = defaultDropdownPartyIDs
     this.mainPoliticalPartyIDs = mainPoliticalPartyIDs
     this.majorThirdPartyCandidateIDs = majorThirdPartyCandidateIDs
     this.partyOrderingMarkers = partyOrderingMarkers
+    this.coalitionPartyIDs = coalitionPartyIDs
   }
   
   getPoliticalPartyData()
   {
-    return {parties: this.politicalParties, dropdownIDs: this.defaultDropdownPartyIDs, mainIDs: this.mainPoliticalPartyIDs, majorThirdPartyCandidateIDs: this.majorThirdPartyCandidateIDs, partyOrderingMarkers: this.partyOrderingMarkers}
+    return {parties: this.politicalParties, dropdownIDs: this.defaultDropdownPartyIDs, mainIDs: this.mainPoliticalPartyIDs, majorThirdPartyCandidateIDs: this.majorThirdPartyCandidateIDs, partyOrderingMarkers: this.partyOrderingMarkers, coalitionPartyIDs: this.coalitionPartyIDs}
   }
   
   setCountdownTimes(countdownTimes)
@@ -89,7 +90,10 @@ function setMapCountries()
     [USAPresidentMapType.getID()]: USAPresidentMapType,
     [USASenateMapType.getID()]: USASenateMapType,
     [USAGovernorMapType.getID()]: USAGovernorMapType,
-    [USAHouseMapType.getID()]: USAHouseMapType
+    [USAHouseMapType.getID()]: USAHouseMapType,
+    /* // StateLegCode
+    [USAStateLegislatureMapType.getID()]: USAStateLegislatureMapType
+    */
   })
 
   USAMapCountry.setDefaultMapTypeID(USASenateMapType.getID())
@@ -100,22 +104,30 @@ function setMapCountries()
       [UnknownParty.getID()]: UnknownParty,
       [SocialistParty.getID()]: SocialistParty,
       [FarmerLaborParty.getID()]: FarmerLaborParty,
+      [VermontProgressiveParty.getID()]: VermontProgressiveParty,
+      [PRCitizensVictoryMovement.getID()]: PRCitizensVictoryMovement,
       [GreenParty.getID()]: GreenParty,
       [PopulistParty.getID()]: PopulistParty,
       [NonPartisanLeagueParty.getID()]: NonPartisanLeagueParty,
       [ProgressiveParty.getID()]: ProgressiveParty,
+      [USVIIndependentCitizensMovement.getID()]: USVIIndependentCitizensMovement,
+      [PRNewProgressiveParty.getID()]: PRNewProgressiveParty,
       [AntiMonopolyParty.getID()]: AntiMonopolyParty,
+      [PRPuertoRicanIndpendenceParty.getID()]: PRPuertoRicanIndpendenceParty,
       [FarmersAllianceParty.getID()]: FarmersAllianceParty,
       [FreeSoilParty.getID()]: FreeSoilParty,
       [LibertyParty.getID()]: LibertyParty,
+      [PRPopularDemocraticParty.getID()]: PRPopularDemocraticParty,
       [LiberalRepublicanParty.getID()]: LiberalRepublicanParty,
       [DemocraticRepublicanParty.getID()]: DemocraticRepublicanParty,
       [DemocraticParty.getID()]: DemocraticParty,
       [ReformParty.getID()]: ReformParty,
+      [CNMICovenantParty.getID()]: CNMICovenantParty,
       [SilverParty.getID()]: SilverParty,
       [UnionParty.getID()]: UnionParty,
       [ReadjusterParty.getID()]: ReadjusterParty,
       [RepublicanParty.getID()]: RepublicanParty,
+      [PRProjectDignity.getID()]: PRProjectDignity,
       [WhigParty.getID()]: WhigParty,
       [NationalRepublicanParty.getID()]: NationalRepublicanParty,
       [FederalistParty.getID()]: FederalistParty,
@@ -167,7 +179,8 @@ function setMapCountries()
       [Independent1980JAParty.getID()]: Independent1980JAParty,
       [Independent2024RFKParty.getID()]: Independent2024RFKParty,
       [IndependentGenericParty.getID()]: IndependentGenericParty,
-      [TossupParty.getID()]: TossupParty
+      [TossupParty.getID()]: TossupParty,
+      [TiedParty.getID()]: TiedParty
     },
     [
       DemocraticParty.getID(),
@@ -201,6 +214,14 @@ function setMapCountries()
       NonPartisanLeagueParty.getID(),
       FarmerLaborParty.getID(),
       ProgressiveParty.getID(),
+      VermontProgressiveParty.getID(),
+      PRNewProgressiveParty.getID(),
+      PRPopularDemocraticParty.getID(),
+      PRPuertoRicanIndpendenceParty.getID(),
+      PRProjectDignity.getID(),
+      PRCitizensVictoryMovement.getID(),
+      USVIIndependentCitizensMovement.getID(),
+      CNMICovenantParty.getID(),
       IndependentGenericParty.getID()
     ],
     [
@@ -389,27 +410,29 @@ function setMapCountries()
       [JJUWildroseParty.getID()]: JJUWildroseParty,
       [JJUNationalParty.getID()]: JJUNationalParty,
       [JJUDRParty.getID()]: JJUDRParty,
-      [RedColor.getID()]: RedColor,
-      [ScarletColor.getID()]: ScarletColor,
-      [OrangeColor.getID()]: OrangeColor,
-      [YellowColor.getID()]: YellowColor,
-      [OliveColor.getID()]: OliveColor,
-      [LimeColor.getID()]: LimeColor,
-      [GreenColor.getID()]: GreenColor,
-      [ForestColor.getID()]: ForestColor,
-      [TealColor.getID()]: TealColor,
-      [CyanColor.getID()]: CyanColor,
-      [AquaColor.getID()]: AquaColor,
-      [BlueColor.getID()]: BlueColor,
-      [BlurpleColor.getID()]: BlurpleColor,
-      [VioletColor.getID()]: VioletColor,
-      [PurpleColor.getID()]: PurpleColor,
-      [MagentaColor.getID()]: MagentaColor,
-      [PinkColor.getID()]: PinkColor,
-      [BrownColor.getID()]: BrownColor,
-      [TanColor.getID()]: TanColor,
-      [MaroonColor.getID()]: MaroonColor,
-      [GrayColor.getID()]: GrayColor,
+          [RedColor.getID()]: RedColor,
+          [ScarletColor.getID()]: ScarletColor,
+          [OrangeColor.getID()]: OrangeColor,
+          [YellowColor.getID()]: YellowColor,
+          [OliveColor.getID()]: OliveColor,
+          [LimeColor.getID()]: LimeColor,
+          [GreenColor.getID()]: GreenColor,
+          [ForestColor.getID()]: ForestColor,
+          [WillowColor.getID()]: WillowColor,
+          [TealColor.getID()]: TealColor,
+          [CyanColor.getID()]: CyanColor,
+          [AquaColor.getID()]: AquaColor,
+          [BlueColor.getID()]: BlueColor,
+          [BlurpleColor.getID()]: BlurpleColor,
+          [VioletColor.getID()]: VioletColor,
+          [PurpleColor.getID()]: PurpleColor,
+          [MagentaColor.getID()]: MagentaColor,
+          [PlumColor.getID()]: PlumColor,
+          [PinkColor.getID()]: PinkColor,
+          [BrownColor.getID()]: BrownColor,
+          [TanColor.getID()]: TanColor,
+          [MaroonColor.getID()]: MaroonColor,
+          [GrayColor.getID()]: GrayColor,
       [IndependentGenericParty.getID()]: IndependentGenericParty,
       [TossupParty.getID()]: TossupParty
     },
@@ -463,6 +486,7 @@ function setMapCountries()
         LimeColor.getID(),
         GreenColor.getID(),
         ForestColor.getID(),
+        WillowColor.getID(),
         TealColor.getID(),
         CyanColor.getID(),
         AquaColor.getID(),
@@ -472,13 +496,20 @@ function setMapCountries()
         PurpleColor.getID(),
         MagentaColor.getID(),
         PinkColor.getID(),
+        PlumColor.getID(),
         BrownColor.getID(),
         TanColor.getID(),
         MaroonColor.getID(),
         GrayColor.getID(),
     ],
     [],
-    {Volta: JJULiberalParty.getID()} // Counterclockwise ordering starts with this party.
+    {Volta: JJULiberalParty.getID()}, // Counterclockwise ordering starts with this party.
+    [
+      JJULabLibPartyBloc.getID(), JJULibConPartyBloc.getID(), JJULabourConPartyBloc.getID(),
+      JJUWatermelonPartyBloc.getID(), JJUCitrusPartyBloc.getID(), JJUTrafficLightPartyBloc.getID(),
+      JJUPeacockPartyBloc.getID(), JJUBurgerPartyBloc.getID(), JJUUnitedLeftBloc.getID(),
+      JJUUnityPartyBloc.getID(), JJUBOBBloc.getID(), JJUSunsetBloc.getID()
+    ]
   )
   
   JJUMapCountry.setCountdownTimes({
@@ -507,6 +538,29 @@ function setMapCountries()
       [YAPLiberalFederationParty.getID()]: YAPLiberalFederationParty,
       [YAPReformParty.getID()]: YAPReformParty,
       [YAPRefLibLabBloc.getID()]: YAPRefLibLabBloc,
+          [RedColor.getID()]: RedColor,
+          [ScarletColor.getID()]: ScarletColor,
+          [OrangeColor.getID()]: OrangeColor,
+          [YellowColor.getID()]: YellowColor,
+          [OliveColor.getID()]: OliveColor,
+          [LimeColor.getID()]: LimeColor,
+          [GreenColor.getID()]: GreenColor,
+          [ForestColor.getID()]: ForestColor,
+          [WillowColor.getID()]: WillowColor,
+          [TealColor.getID()]: TealColor,
+          [CyanColor.getID()]: CyanColor,
+          [AquaColor.getID()]: AquaColor,
+          [BlueColor.getID()]: BlueColor,
+          [BlurpleColor.getID()]: BlurpleColor,
+          [VioletColor.getID()]: VioletColor,
+          [PurpleColor.getID()]: PurpleColor,
+          [MagentaColor.getID()]: MagentaColor,
+          [PlumColor.getID()]: PlumColor,
+          [PinkColor.getID()]: PinkColor,
+          [BrownColor.getID()]: BrownColor,
+          [TanColor.getID()]: TanColor,
+          [MaroonColor.getID()]: MaroonColor,
+          [GrayColor.getID()]: GrayColor,
       [IndependentGenericParty.getID()]: IndependentGenericParty,
       [TossupParty.getID()]: TossupParty,
     },
@@ -532,9 +586,34 @@ function setMapCountries()
       //Coalitions
       YAPRefLabBloc.getID(),
       YAPRefLibLabBloc.getID(),
+      //
+        RedColor.getID(),
+        ScarletColor.getID(),
+        OrangeColor.getID(),
+        YellowColor.getID(),
+        OliveColor.getID(),
+        LimeColor.getID(),
+        GreenColor.getID(),
+        ForestColor.getID(),
+        WillowColor.getID(),
+        TealColor.getID(),
+        CyanColor.getID(),
+        AquaColor.getID(),
+        BlueColor.getID(),
+        BlurpleColor.getID(),
+        VioletColor.getID(),
+        PurpleColor.getID(),
+        MagentaColor.getID(),
+        PinkColor.getID(),
+        PlumColor.getID(),
+        BrownColor.getID(),
+        TanColor.getID(),
+        MaroonColor.getID(),
+        GrayColor.getID(),
     ],
     [],
-    {Volta: YAPLiberalFederationParty.getID()} // Counterclockwise ordering starts with this party.
+    {Volta: YAPLiberalFederationParty.getID()}, // Counterclockwise ordering starts with this party.
+    [YAPRefLabBloc.getID(), YAPRefLibLabBloc.getID()]
   )
 
   YAPMapCountry.setCountdownTimes({

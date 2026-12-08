@@ -442,6 +442,9 @@ function updateTotalsPieChart()
 
   for (let regionID in regionDataArray)
   {
+    /* // StateLegCode
+    if (shouldHideNonStateRegion(regionID)) { continue }
+    */
     if (regionID == nationalPopularVoteID || regionID.endsWith(subregionSeparator + statePopularVoteDistrictID)) { continue }
     let regionData = regionDataArray[regionID]
     let isUncalledCNNRace = isCNNRaceUncalled(regionData)
@@ -470,8 +473,12 @@ function updateTotalsPieChart()
     let regionDataForTotals = regionData.isHold && regionData.disabled ? {...regionData, disabled: false} : regionData
     let regionEV = currentMapType.getEV(getCurrentDecade(), regionID, regionDataForTotals) ?? regionData.voteWorth
     let formattedRegionMargin = getRoundedMarginValue(regionMargin, regionData)
-    let regionString = (currentMapSource.getFormattedRegionName ? currentMapSource.getFormattedRegionName(regionID) : regionID) + " " + currentMapSource.getVotesharePrefix() + formattedRegionMargin + (currentMapSource.getCustomVoteshareSuffix() ?? "")
+    let regionString = (currentMapSource.getFormattedRegionName ? currentMapSource.getFormattedRegionName(regionID, regionData) : regionID) + " " + currentMapSource.getVotesharePrefix() + formattedRegionMargin + (currentMapSource.getCustomVoteshareSuffix() ?? "")
 
+    /* // StateLegCode
+    let isTiedSeatCount = regionData.isSeatCountData && regionParty == TiedParty.getID()
+    if (regionParty == null || regionParty == TossupParty.getID() || (regionMargin == 0 && !isTiedSeatCount))
+    */
     if (regionParty == null || regionParty == TossupParty.getID() || regionMargin == 0)
     {
       marginTotalsData[TossupParty.getID()].safe += regionEV
