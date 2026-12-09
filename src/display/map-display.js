@@ -1922,11 +1922,13 @@ function updateMapElectoralVoteText()
     var regionID = regionIDs[regionNum]
     var regionChildren = $(document.getElementById(regionID + "-text")).children()
 
-    var regionEV = currentMapType.getEV(getCurrentDecade(), regionID, (displayRegionDataArray[regionID] || {}), true)
+    const regionData = displayRegionDataArray[regionID] || {}
+    var regionEV = currentMapType.getEV(getCurrentDecade(), regionID, regionData, true)
     if (regionEV === undefined || regionEV === null) { continue }
-    if (currentViewingState == ViewingState.splitVote && displayRegionDataArray[regionID] && displayRegionDataArray[regionID].voteSplits && displayRegionDataArray[regionID].voteSplits.length > 0)
+    const shouldZeroDisabledEVs = currentMapSource.getShouldSetDisabledWorthToZero() && regionData.disabled
+    if (!shouldZeroDisabledEVs && currentViewingState == ViewingState.splitVote && regionData.voteSplits && regionData.voteSplits.length > 0)
     {
-      regionEV = displayRegionDataArray[regionID].voteSplits.reduce((agg, curr) => agg + curr.votes, 0)
+      regionEV = regionData.voteSplits.reduce((agg, curr) => agg + curr.votes, 0)
     }
 
     var regionText = /^ADD[1-6]$/.test(regionID) ? "" : regionID + " "
@@ -2678,7 +2680,6 @@ async function updateRegionFillColors(regionIDsToUpdate, regionData, shouldUpdat
   }
 }
 
-/* // StateLegCode
 function getRegionNameCandidates(regionData)
 {
   if (regionData == null) { return [] }
@@ -2700,7 +2701,6 @@ function isSittingRegion(regionData)
 {
   return getRegionNameCandidates(regionData).some(candidate => /\bsitting\b/i.test(String(candidate)))
 }
-*/
 
 function hasFullVoteShareWin(regionData)
 {
@@ -2724,12 +2724,7 @@ function hasFullVoteShareWin(regionData)
 
 function getMarginIndexForValue(margin, regionData)
 {
-  /* // StateLegCode
-  const mapCurrentSeatsSetting = currentMapType.getMapSettingValue("mapCurrentSeats")
-  const shouldUseCurrentSeatColor = mapCurrentSeatsSetting !== "full"
-  if ((shouldUseCurrentSeatColor && (regionData.isHold || (regionData.disabled && regionData.partyID != TossupParty.getID()))) || isSittingRegion(regionData))
-  */
-  if (regionData.isHold || (regionData.disabled && regionData.partyID != TossupParty.getID()))
+  if (regionData.isHold || (regionData.disabled && regionData.partyID != TossupParty.getID()) || isSittingRegion(regionData))
   {
     return "current"
   }
@@ -2737,11 +2732,8 @@ function getMarginIndexForValue(margin, regionData)
   // Using real margin for colors now
   // const roundedMargin = getRoundedMarginValue(margin)
   
-  /* // StateLegCode
-  const shouldSkipSolidColors = isListSeatRegion(regionData)
+  const shouldSkipSolidColors = currentViewingState == ViewingState.splitVote || isListSeatRegion(regionData)
   if (!shouldSkipSolidColors && hasFullVoteShareWin(regionData))
-  */
-  if (hasFullVoteShareWin(regionData))
   {
     return "solid"
   }
@@ -2799,10 +2791,8 @@ function getMarginIndexForValue(margin, regionData)
   }
   */
 
-  /* // StateLegCode
   const marginNamesToConsider = shouldSkipSolidColors ? getActiveMarginKeys().filter(marginName => marginName !== "solid") : getActiveMarginKeys()
-  */
-  for (var marginName of getActiveMarginKeys())
+  for (var marginName of marginNamesToConsider)
   {
     if (Math.abs(margin) >= marginValues[marginName])
     {

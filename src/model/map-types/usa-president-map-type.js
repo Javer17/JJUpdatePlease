@@ -2015,7 +2015,7 @@ const USAPresidentMapType = new MapType(
       true, // shouldShowVoteshare
       0.1, // voteshareCutoffMargin
       getPresidentialSVGFromDate, // overrideSVGPath
-      null, // shouldSetDisabledWorthToZero
+      true, // shouldSetDisabledWorthToZero
       null, // shouldUseOriginalMapDataForTotalsPieChart
       ViewingState.zooming // shouldForcePopularVoteDisplay
     )
