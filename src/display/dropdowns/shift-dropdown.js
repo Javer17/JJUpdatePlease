@@ -10,6 +10,8 @@ async function addConstantMarginToMap(baseMarginToAdd, partyToShift, partyToTake
 
   for (let regionID in displayRegionDataArray)
   {
+    if (selectedVoteshareRegionIDs.size > 0 && !selectedVoteshareRegionIDs.has(regionID)) { continue }
+
     let marginToAdd = baseMarginToAdd
     
     if ((regionID == nationalPopularVoteID && !shouldShiftNPV) || regionID.endsWith(subregionSeparator + statePopularVoteDistrictID)) { continue }

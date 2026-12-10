@@ -532,10 +532,13 @@ function setMapCountries()
       [YAPSocialRadicalParty.getID()]: YAPSocialRadicalParty,
       [YAPSGPParty.getID()]: YAPSGPParty,
       [YAPSDFParty.getID()]: YAPSDFParty,
+      [YAPIronFrontBloc.getID()]: YAPIronFrontBloc,
       [YAPNewSGPParty.getID()]: YAPNewSGPParty,
       [YAPLabourParty.getID()]: YAPLabourParty,
+      [YAPYPLUSparty.getID()]: YAPYPLUSparty,
       [YAPRefLabBloc.getID()]: YAPRefLabBloc,
       [YAPLiberalFederationParty.getID()]: YAPLiberalFederationParty,
+      [YAPREPparty.getID()]: YAPREPparty,
       [YAPReformParty.getID()]: YAPReformParty,
       [YAPRefLibLabBloc.getID()]: YAPRefLibLabBloc,
           [RedColor.getID()]: RedColor,
@@ -569,8 +572,8 @@ function setMapCountries()
       YAPSocialRadicalParty.getID(),
       YAPLabourParty.getID(),
       YAPReformParty.getID(),
-      YAPLiberalFederationParty.getID(),
-      YAPNewSGPParty.getID(),
+      YAPREPparty.getID(),
+      YAPYPLUSparty.getID(),
     ],
     [ //Party IDs
       TossupParty.getID(),
@@ -583,9 +586,12 @@ function setMapCountries()
       YAPReformParty.getID(),
       YAPLiberalFederationParty.getID(),
       YAPNewSGPParty.getID(),
+      YAPYPLUSparty.getID(),
+      YAPREPparty.getID(),
       //Coalitions
       YAPRefLabBloc.getID(),
       YAPRefLibLabBloc.getID(),
+      YAPIronFrontBloc.getID(),
       //
         RedColor.getID(),
         ScarletColor.getID(),
@@ -612,8 +618,8 @@ function setMapCountries()
         GrayColor.getID(),
     ],
     [],
-    {Volta: YAPLiberalFederationParty.getID()}, // Counterclockwise ordering starts with this party.
-    [YAPRefLabBloc.getID(), YAPRefLibLabBloc.getID()]
+    {Volta: YAPYPLUSparty.getID()}, // Counterclockwise ordering starts with this party.
+    [YAPRefLabBloc.getID(), YAPRefLibLabBloc.getID(), YAPIronFrontBloc.getID(),]
   )
 
   YAPMapCountry.setCountdownTimes({

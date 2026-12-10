@@ -132,7 +132,7 @@ var YAPSenateMapType = new MapType(
 	    let regionNames = Object.keys(regionNameToID)
       
       const getListRegions = (count) => Array.from({length: count}, (_, i) => `L${i+1}`)
-      const getStates = () => ["CM", "CA", "KO", "CE", "AR", "ST", "AC", "BL", "LA", "ES", "TL", "MA", "OP", "RO", "NQ", "PR", "DF"]
+      const getStates = () => ["CM", "CA", "KO", "CE", "AR", "ST", "AC", "BL", "LA", "ES", "TL", "MA", "OP", "RO", "NQ", "PR", "DF", "CA-2", "NQ-2"]
 
 
       // probably should just load past election results for this

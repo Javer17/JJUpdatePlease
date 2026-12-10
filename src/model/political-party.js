@@ -1490,6 +1490,24 @@ const YAPNewSGPParty = new PoliticalParty(
   "YAPNSGP.png"
 )
 
+const YAPYPLUSparty = new PoliticalParty(
+  "YAPYPLUS",
+  ["Yapmeria+", "Yap+", "Y+"],
+  "YAP+",
+  "YAP+",
+  PoliticalPartyColors.lime,
+  "YAPPLUS.png"
+)
+
+const YAPREPparty = new PoliticalParty(
+  "YAPREP",
+  ["Republican"],
+  "REP",
+  "REP",
+  PoliticalPartyColors.red,
+  "YAPREP.png"
+)
+
     ///////////////////////////
     // YAPMERIAN  COALITIONS //
     ///////////////////////////
@@ -1508,6 +1526,14 @@ const YAPRefLibLabBloc = new PoliticalParty(
   "RefLibFedLab",
   "Ref LibFed Lab",
   PoliticalPartyColors.olive
+)
+
+const YAPIronFrontBloc = new PoliticalParty(
+  "YAPIF",
+  ["Iron Front"],
+  "Iron Front",
+  "Iron Front",
+  PoliticalPartyColors.violet
 )
 
 let politicalParties = {}

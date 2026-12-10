@@ -179,6 +179,7 @@ async function updateRegionBox(regionID = currentRegionID)
     clickToOpenLink: {show: false, hintHTML: "<span class='clicktext'>Click</span> to open" + linkIconHTML, buttonHTML: "Open" + linkButtonIconHTML, buttonAction: openRegionLinkAction},
     rightClickToOpenLink: {show: false, hintHTML: "<span class=''>Right-click</span> to open" + linkIconHTML, buttonHTML: "Open" + linkButtonIconHTML, buttonAction: openRegionLinkAction},
     clickToEditVoteshare: {show: false, hintHTML: "<span class='clicktext'>Click</span> to edit voteshare"},
+    ctrlClickToSelectRegion: {show: false, hintHTML: "<span class='ctrltext'>Ctrl</span> <span class='clicktext'>click</span> to select"},
     shiftClickToEditMargin: {show: false, hintHTML: "<span class='shifttext'>Shift</span> <span class='clicktext'>click</span> to edit margin"},
     altClickToFlip: {show: false, hintHTML: "<span class='alttext'>Alt</span> <span class='clicktext'>click</span> to flip"},
     altShiftClickToDisable: {show: false, hintHTML: "<span class='alttext'>Alt</span>+<span class='shifttext'>shift</span> <span class='clicktext'>click</span> to disable"}
@@ -425,6 +426,7 @@ async function updateRegionBox(regionID = currentRegionID)
   tooltipsToShow.clickToOpenLink.show = openLinksWithLeftClick && canOpenLink && !tooltipsToShow.clickToZoom.show
   tooltipsToShow.rightClickToOpenLink.show = canOpenLink && (tooltipsToShow.clickToZoom.show || !openLinksWithLeftClick)
   tooltipsToShow.clickToEditVoteshare.show = isDiscreteRegion && currentEditingState == EditingState.editing && currentMapSource.getEditingMode() == EditingMode.voteshare
+  tooltipsToShow.ctrlClickToSelectRegion.show = tooltipsToShow.clickToEditVoteshare.show
   tooltipsToShow.shiftClickToEditMargin.show = isDiscreteRegion && currentEditingState == EditingState.editing && currentMapSource.getEditingMode() == EditingMode.margin && !regionData.disabled
   tooltipsToShow.altClickToFlip.show = isDiscreteRegion && currentEditingState == EditingState.editing
   tooltipsToShow.altShiftClickToDisable.show = isDiscreteRegion && currentEditingState == EditingState.editing
@@ -478,6 +480,10 @@ async function updateRegionBox(regionID = currentRegionID)
   if (altKeyDown)
   {
     $(".alttext").css('font-weight', 'bold').css('color', '#D8D8D8')
+  }
+  if (ctrlKeyDown)
+  {
+    $(".ctrltext").css('font-weight', 'bold').css('color', '#D8D8D8')
   }
   if (mouseIsDown)
   {

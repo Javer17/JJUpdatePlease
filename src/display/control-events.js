@@ -4,6 +4,7 @@ let arrowKeysDown = {left: 0, right: 0, up: 0, down: 0}
 let arrowKeyTimeouts = {left: 0, right: 0, up: 0, down: 0}
 let shiftKeyDown = false
 let altKeyDown = false
+let ctrlKeyDown = false
 
 const openLinksWithLeftClick = true
 
@@ -48,9 +49,22 @@ document.addEventListener('keydown', function(e) {
       shiftKeyDown = true
       updateRegionBox()
       break
+
+      case "Escape":
+      if (selectedVoteshareRegionIDs.size > 0)
+      {
+        clearVoteshareRegionSelection()
+        e.preventDefault()
+      }
+      break
       
       case "Alt":
       altKeyDown = true
+      updateRegionBox()
+      break
+
+      case "Control":
+      ctrlKeyDown = true
       updateRegionBox()
       break
     }
@@ -251,6 +265,19 @@ document.addEventListener('keyup', function(e) {
     altKeyDown = false
     updateRegionBox()
     break
+
+    case "Control":
+    ctrlKeyDown = false
+    updateRegionBox()
+    break
+  }
+})
+
+window.addEventListener("blur", function() {
+  if (ctrlKeyDown)
+  {
+    ctrlKeyDown = false
+    updateRegionBox()
   }
 })
 
@@ -645,6 +672,69 @@ function resetStrokeColor(div)
         }
       }
     }
+  }
+}
+
+function isVoteshareRegionSelectionEnabled()
+{
+  return currentEditingState == EditingState.editing
+    && currentMapSource.getEditingMode() == EditingMode.voteshare
+    && viewingDiscreteRegions()
+}
+
+function toggleVoteshareRegionSelection(div)
+{
+  if (!isVoteshareRegionSelectionEnabled()) return false
+
+  const regionID = getBaseRegionID($(div).attr('id')).baseID
+  const isSelected = !selectedVoteshareRegionIDs.has(regionID)
+  if (isSelected) selectedVoteshareRegionIDs.add(regionID)
+  else selectedVoteshareRegionIDs.delete(regionID)
+  setVoteshareRegionSelection(regionID, isSelected)
+  return true
+}
+
+function setVoteshareRegionSelection(regionID, isSelected, animationDelay)
+{
+  if (isSelected && animationDelay == null) animationDelay = getVoteshareRegionSelectionAnimationDelay()
+
+  for (const linkedRegionID of getRegionData(regionID).linkedRegionIDs)
+  {
+    const regionElement = document.getElementById(linkedRegionID)
+    if (regionElement) setVoteshareRegionSelectionStyle(regionElement, isSelected, animationDelay)
+  }
+}
+
+function getVoteshareRegionSelectionAnimationDelay()
+{
+  return `-${performance.now() % 1250}ms`
+}
+
+function setVoteshareRegionSelectionStyle(regionElement, isSelected, animationDelay)
+{
+  regionElement.classList.toggle("voteshare-region-selected", isSelected)
+  if (isSelected)
+  {
+    regionElement.style.setProperty("--voteshare-region-selection-animation-delay", animationDelay)
+  }
+  else
+  {
+    regionElement.style.removeProperty("--voteshare-region-selection-animation-delay")
+  }
+}
+
+function clearVoteshareRegionSelection()
+{
+  selectedVoteshareRegionIDs.clear()
+  document.querySelectorAll(".voteshare-region-selected").forEach(regionElement => setVoteshareRegionSelectionStyle(regionElement, false))
+}
+
+function restoreVoteshareRegionSelection()
+{
+  const animationDelay = getVoteshareRegionSelectionAnimationDelay()
+  for (const regionID of selectedVoteshareRegionIDs)
+  {
+    setVoteshareRegionSelection(regionID, true, animationDelay)
   }
 }
 

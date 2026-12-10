@@ -832,6 +832,22 @@ body {
   transition: opacity 0.3s;
 }
 
+.voteshare-region-selected {
+  animation: voteshare-region-selection-flash 1.25s steps(1, start) infinite;
+  animation-delay: var(--voteshare-region-selection-animation-delay, 0s);
+  stroke-width: 1.66px;
+}
+
+@keyframes voteshare-region-selection-flash {
+  0%, 49.99% {
+    stroke: #ffffff;
+  }
+
+  50%, 100% {
+    stroke: rgb(135, 135, 135);
+  }
+}
+
 .chart-overlay-text {
   font-size: 45rem;
   font-family: 'Bree5erif-Mono';

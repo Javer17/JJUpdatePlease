@@ -418,6 +418,7 @@ const isDistrictBoxRegionAttribute = "data-isdistrictbox"
 const subregionSeparator = "__"
 
 var displayRegionDataArray
+var selectedVoteshareRegionIDs = new Set()
 const regionIDsToIgnore = [/.+-button/, /.+-N/, /.+-land/]
 
 var showingDataMap = false
@@ -500,6 +501,7 @@ const helpBoxPages = [
   <br>
 
   If editing by voteshare, click to begin editing a region, and click again to save<br>
+  Control-click regions to select them; press [Escape] to clear the selection. Shift actions apply only to selected regions when any are selected.<br>
   Change the candidates with the cursor or by using the arrow keys [⬆️, ⬇️]<br>
   Set a candidate's voteshare to 0 to remove<br>
   `}
@@ -733,6 +735,7 @@ function handleNewSVGFields(resolve, _, fadeForNewSVG, updateViewboxOutlines = f
   updateSVGViewbox($("#mapcontainer #svgdata"), updateViewboxOutlines)
 
   setOutlineDivProperties()
+  restoreVoteshareRegionSelection()
   updateMapElectoralVoteText()
 
   if (currentMapType.getMapSettingValue("flipStates"))
@@ -853,6 +856,13 @@ function setOutlineDivProperties()
     outlineDiv.attr('onmouseenter', "mouseEnteredRegion(this)")
     outlineDiv.attr('onmouseleave', "mouseLeftRegion(this, event)")
 
+    outlineDiv.on('mousedown.voteshareSelection', function(e) {
+      if (e.which != 1 || !e.ctrlKey || !toggleVoteshareRegionSelection(e.target)) return
+
+      e.preventDefault()
+      e.stopPropagation()
+    })
+
     outlineDiv.on('click', function(e) {
       if (!tapShouldClickRegion)
       {
@@ -868,6 +878,11 @@ function setOutlineDivProperties()
     })
 
     outlineDiv.on('contextmenu', function(e) {
+      if (e.ctrlKey && isVoteshareRegionSelectionEnabled())
+      {
+        e.preventDefault()
+        return
+      }
       rightClickRegion(e.target)
     })
   })
@@ -1162,6 +1177,10 @@ async function setMapSource(mapSource, ...loadDataMapArgs)
 
   currentMapSource.cancelDownload()
 
+  if (currentMapSource != mapSource)
+  {
+    clearVoteshareRegionSelection()
+  }
   currentMapSource = mapSource
   updateCNNMapRefreshButtonVisibility()
   createSettingsDropdownItems()
@@ -2216,6 +2235,8 @@ function selectRound(round)
 
 async function toggleEditing(stateToSet, shouldSave = true)
 {
+  clearVoteshareRegionSelection()
+
   if (editMarginID)
   {
     toggleMarginEditing(editMarginID)
@@ -2697,6 +2718,11 @@ function isListSeatRegion(regionData)
   return getRegionNameCandidates(regionData).some(candidate => /\blist seat\b/i.test(String(candidate)))
 }
 
+function isAppropriationRegion(regionData)
+{
+  return getRegionNameCandidates(regionData).some(candidate => /\bappropriation\b/i.test(String(candidate)))
+}
+
 function isSittingRegion(regionData)
 {
   return getRegionNameCandidates(regionData).some(candidate => /\bsitting\b/i.test(String(candidate)))
@@ -2732,7 +2758,7 @@ function getMarginIndexForValue(margin, regionData)
   // Using real margin for colors now
   // const roundedMargin = getRoundedMarginValue(margin)
   
-  const shouldSkipSolidColors = currentViewingState == ViewingState.splitVote || isListSeatRegion(regionData)
+  const shouldSkipSolidColors = currentViewingState == ViewingState.splitVote || isListSeatRegion(regionData) || isAppropriationRegion(regionData)
   if (!shouldSkipSolidColors && hasFullVoteShareWin(regionData))
   {
     return "solid"
