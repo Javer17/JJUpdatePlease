@@ -2894,6 +2894,7 @@ function getPartyTotals(includeFlipData, includeZeroVoteTossups = false)
 
   var shouldGetOriginalMapData = currentMapSource.getShouldUseOriginalMapDataForTotalsPieChart()
   var regionDataArray = shouldGetOriginalMapData && currentSliderDate ? currentMapSource.getMapData()[currentSliderDate.getTime()] : displayRegionDataArray
+  var shouldIncludeZeroVoteTossups = includeZeroVoteTossups || currentMapSource.isCustom()
 
   for (var regionID in regionDataArray)
   {
@@ -2906,7 +2907,7 @@ function getPartyTotals(includeFlipData, includeZeroVoteTossups = false)
     var candidateVoteshareData = regionData.partyVotesharePercentages
     var isUncalledCNNRace = isCNNRaceUncalled(regionData)
     var isTossup = isUncalledCNNRace || regionData.partyID == null || regionData.partyID == TossupParty.getID() || regionData.margin == 0
-    if (Array.isArray(candidateVoteshareData) && candidateVoteshareData.reduce((total, candidate) => total + candidate.voteshare, 0) == 0 && !(includeZeroVoteTossups && isTossup)) { continue }
+    if (Array.isArray(candidateVoteshareData) && candidateVoteshareData.reduce((total, candidate) => total + candidate.voteshare, 0) == 0 && !(shouldIncludeZeroVoteTossups && isTossup)) { continue }
 
     var regionDataForTotals = regionData.isHold && regionData.disabled ? {...regionData, disabled: false} : regionData
     var currentRegionEV = currentMapType.getEV(getCurrentDecade(), regionID, regionDataForTotals) ?? regionData.voteWorth

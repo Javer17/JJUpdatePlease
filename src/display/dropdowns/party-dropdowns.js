@@ -296,7 +296,19 @@ async function updatePartyColor(partyID, margin, newColor)
 
   $("#" + partyID).css("background-color", marginColors.safe)
 
-  await displayDataMap()
+  refreshPartyColorsOnMap()
+}
+
+function refreshPartyColorsOnMap()
+{
+  if (!currentMapSource) { return }
+
+  $('#outlines').children().each(function() {
+    const regionDataCallback = getRegionData($(this).attr('id'))
+    updateRegionFillColors(regionDataCallback.linkedRegionIDs, regionDataCallback.regionData, false)
+  })
+
+  updateTotalsPieChart()
 }
 
 async function toggleMarginHexColorEditing(partyID, margin)
@@ -355,7 +367,7 @@ function cyclePartyColorPreset(partyID, div, incrementAmount)
 
   politicalParties[partyID].setMarginColors(cloneObject(PoliticalPartyColors[nextPresetID]))
 
-  displayDataMap()
+  refreshPartyColorsOnMap()
 }
 
 function updatePartyDropdownVisibility()
@@ -620,11 +632,10 @@ function openPartyPicker()
   const availablePartyIDs = getDeclaredTotalsPieChartOrdering()
     .map(partyOrder => partyOrder.partyID)
     .filter(partyID => partyID != TossupParty.getID()
-      && partyID != IndependentGenericParty.getID()
       && partyID != UnknownParty.getID()
       && partyID != TiedParty.getID()
       && partyID != OtherParty.getID()
-      && !partyID.startsWith("IND")
+      && (partyID == IndependentGenericParty.getID() || !partyID.startsWith("IND"))
       && !majorThirdPartyCandidateIDs.includes(partyID)
       && (showCoalitions || !coalitionPartyIDs.includes(partyID))
       && politicalParties[partyID]

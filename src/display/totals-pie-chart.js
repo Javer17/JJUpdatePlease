@@ -1,4 +1,5 @@
 var totalsPieChart
+var totalsPieChartZeroState = false
 var regionMarginStrings = []
 var regionPartyStrings = []
 
@@ -128,7 +129,7 @@ let options = {
             {
               case 0:
               case 1:
-              label += tooltipItem.dataset.data[tooltipItem.dataIndex]
+              label += totalsPieChartZeroState ? 0 : tooltipItem.dataset.data[tooltipItem.dataIndex]
               break
       
               case 2:
@@ -212,7 +213,7 @@ let options = {
           {
             case 0:
             case 1:
-            return value
+            return totalsPieChartZeroState ? 0 : value
 
             case 2:
             return Math.round(value) + currentMapSource.getVoteshareSuffix()
@@ -420,7 +421,7 @@ function updateTotalsPieChart()
     "CNN-2022-Senate-Results", "CNN-2024-Senate-Results", "CNN-2026-Senate-Results",
     "CNN-2022-House-Results", "CNN-2024-House-Results", "CNN-2026-House-Results",
     "CNN-2022-Governor-Results", "CNN-2024-Governor-Results", "CNN-2026-Governor-Results"
-  ].includes(currentMapSource.getID())
+  ].includes(currentMapSource.getID()) || currentMapSource.isCustom()
   let marginTotalsData = {}
   let regionMarginStringsData = {}
 
@@ -647,8 +648,6 @@ function updateTotalsPieChart()
   {
     sortedPartyTotalsArray[genericPartyOrderingIndex] += partyTotals[partyTotalNum]
   }
-  totalsPieChart.data.datasets[1].data = sortedPartyTotalsArray
-
   let popularVoteData = getPopularVotePartyVoteshareData(regionDataArray, shouldGetOriginalMapData)
   const pieStyle = currentMapType.getMapSettings().pieStyle
   let showingPopularVote = popularVoteData && (pieStyle == "popularVote" || pieStyle == "all" || (currentMapSource.getShouldForcePopularVoteDisplay() === true || currentMapSource.getShouldForcePopularVoteDisplay() === currentViewingState))
@@ -695,6 +694,18 @@ function updateTotalsPieChart()
     totalsPieChart.data.datasets[0].hidden = false
     totalsPieChart.data.datasets[0].data = marginTotalsArray
   }
+
+  totalsPieChartZeroState = totalsPieChart.data.datasets.every(dataset =>
+    dataset.hidden || !dataset.data.some(value => value > 0))
+  if (totalsPieChartZeroState)
+  {
+    const tossupIndex = fullPartyOrdering.findIndex(orderingData => orderingData.partyID == TossupParty.getID())
+    if (tossupIndex >= 0)
+    {
+      sortedPartyTotalsArray[tossupIndex*2] = 1
+    }
+  }
+  totalsPieChart.data.datasets[1].data = sortedPartyTotalsArray
 
   let preloadedData = setupTotalsPieChartDatasets(fullPartyOrdering)
   totalsPieChart.data.datasets[2].backgroundColor = preloadedData.datasets[2].backgroundColor
