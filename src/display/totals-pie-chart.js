@@ -15,12 +15,12 @@ const minTotalsPieChartSliceLabelBrightness = 1.0
 
 function getDeclaredTotalsPieChartOrdering()
 {
-  const {parties: declaredParties, partyOrderingMarkers} = currentMapCountry.getPoliticalPartyData()
+  const {parties: declaredParties, partyOrderingMarkers, tossupPartyWasDeclared} = currentMapCountry.getPoliticalPartyData()
   let direction = PieChartDirection.clockwise
   const ordering = []
   let tossupAdded = false
   const tossupPartyID = TossupParty.getID()
-  const shouldPlaceTossupBeforeVolta = !Object.prototype.hasOwnProperty.call(declaredParties, tossupPartyID)
+  const shouldPlaceTossupBeforeVolta = !tossupPartyWasDeclared
 
   for (const partyID of Object.keys(declaredParties))
   {

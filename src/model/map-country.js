@@ -57,7 +57,11 @@ class MapCountry
   
   setPoliticalPartyData(politicalParties, defaultDropdownPartyIDs, mainPoliticalPartyIDs, majorThirdPartyCandidateIDs, partyOrderingMarkers = {}, coalitionPartyIDs = [])
   {
-    this.politicalParties = politicalParties
+    const tossupPartyID = TossupParty.getID()
+    this.tossupPartyWasDeclared = Object.prototype.hasOwnProperty.call(politicalParties, tossupPartyID)
+    this.politicalParties = this.tossupPartyWasDeclared
+      ? politicalParties
+      : {...politicalParties, [tossupPartyID]: TossupParty}
     this.defaultDropdownPartyIDs = defaultDropdownPartyIDs
     this.mainPoliticalPartyIDs = mainPoliticalPartyIDs
     this.majorThirdPartyCandidateIDs = majorThirdPartyCandidateIDs
@@ -67,7 +71,7 @@ class MapCountry
   
   getPoliticalPartyData()
   {
-    return {parties: this.politicalParties, dropdownIDs: this.defaultDropdownPartyIDs, mainIDs: this.mainPoliticalPartyIDs, majorThirdPartyCandidateIDs: this.majorThirdPartyCandidateIDs, partyOrderingMarkers: this.partyOrderingMarkers, coalitionPartyIDs: this.coalitionPartyIDs}
+    return {parties: this.politicalParties, dropdownIDs: this.defaultDropdownPartyIDs, mainIDs: this.mainPoliticalPartyIDs, majorThirdPartyCandidateIDs: this.majorThirdPartyCandidateIDs, partyOrderingMarkers: this.partyOrderingMarkers, coalitionPartyIDs: this.coalitionPartyIDs, tossupPartyWasDeclared: this.tossupPartyWasDeclared}
   }
   
   setCountdownTimes(countdownTimes)
