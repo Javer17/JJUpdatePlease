@@ -18,11 +18,20 @@ function getDeclaredTotalsPieChartOrdering()
   const {parties: declaredParties, partyOrderingMarkers} = currentMapCountry.getPoliticalPartyData()
   let direction = PieChartDirection.clockwise
   const ordering = []
+  let tossupAdded = false
+  const tossupPartyID = TossupParty.getID()
+  const shouldPlaceTossupBeforeVolta = !Object.prototype.hasOwnProperty.call(declaredParties, tossupPartyID)
 
   for (const partyID of Object.keys(declaredParties))
   {
     if (partyID === partyOrderingMarkers.Volta)
     {
+      if (shouldPlaceTossupBeforeVolta)
+      {
+        ordering.push({partyID: tossupPartyID, direction})
+        tossupAdded = true
+      }
+
       direction = PieChartDirection.counterclockwise
     }
 
@@ -39,7 +48,11 @@ function getDeclaredTotalsPieChartOrdering()
   }
 
   ordering.push({partyID: IndependentGenericParty.getID(), direction: PieChartDirection.clockwise})
-  ordering.push({partyID: TossupParty.getID(), direction: PieChartDirection.clockwise})
+  if (!tossupAdded)
+  {
+    ordering.push({partyID: tossupPartyID, direction: PieChartDirection.clockwise})
+  }
+
   return ordering
 }
 

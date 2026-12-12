@@ -179,7 +179,6 @@ function setMapCountries()
       [Independent1980JAParty.getID()]: Independent1980JAParty,
       [Independent2024RFKParty.getID()]: Independent2024RFKParty,
       [IndependentGenericParty.getID()]: IndependentGenericParty,
-      [TossupParty.getID()]: TossupParty,
       [TiedParty.getID()]: TiedParty
     },
     [
@@ -310,7 +309,6 @@ function setMapCountries()
       [UKSDPParty.getID()]: UKSDPParty,
       [UKLiberalParty.getID()]: UKLiberalParty,
       [UKReclaimParty.getID()]: UKReclaimParty,
-      [TossupParty.getID()]: TossupParty,
       [IndependentGenericParty.getID()]: IndependentGenericParty
     },
     [ //Default
@@ -434,7 +432,6 @@ function setMapCountries()
           [MaroonColor.getID()]: MaroonColor,
           [GrayColor.getID()]: GrayColor,
       [IndependentGenericParty.getID()]: IndependentGenericParty,
-      [TossupParty.getID()]: TossupParty
     },
     [
       JJUDRParty.getID(),
@@ -565,7 +562,6 @@ function setMapCountries()
           [MaroonColor.getID()]: MaroonColor,
           [GrayColor.getID()]: GrayColor,
       [IndependentGenericParty.getID()]: IndependentGenericParty,
-      [TossupParty.getID()]: TossupParty,
     },
     [ //Default
       IndependentGenericParty.getID(),

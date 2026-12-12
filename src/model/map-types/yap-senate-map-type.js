@@ -16,13 +16,18 @@ var YAPSenateMapType = new MapType(
   true,
   false,
   true,
-  {"CM": "Cambria", 
+  { "CM": "Cambria", 
+    "CM-2": "Cambria 2nd", 
+    "CM-3": "Cambria 3rd", 
     "CA": "Calleoria", 
     "CA-2": "Calleoria 2nd",
     "KO": "Kostos", 
     "CE": "Cerbska", 
     "AR": "Armallos",
-    "AC": "Acalliana", 
+    "AR-2": "Armallos 2nd",
+    "AC": "Acalliana",
+    "AC-2": "Acalliana 2nd",
+    "AC-3": "Acalliana 3rd", 
     "ST": "Settigan",
     "BL": "Blesna", 
     "LA": "Larimer", 
@@ -33,8 +38,10 @@ var YAPSenateMapType = new MapType(
     "RO": "Rorcia",
     "NQ": "New Queria",
     "NQ-2": "New Queria 2nd",
+    "NQ-3": "New Queria 3rd",
     "PR": "Porcerle",
-    "DF": "Yapburgh D.F.", 
+    "DF": "Yapburgh D.F.",
+    "DF-2": "Yapburgh D.F. 2nd", 
     "L1": "List Seat 1",
     "L2": "List Seat 2", 
     "L3": "List Seat 3", 
@@ -86,13 +93,18 @@ var YAPSenateMapType = new MapType(
   () => {
 	  const regionNameToID = {
   "Cambria": "CM",
+  "Cambria 2nd": "CM-2",
+  "Cambria 3rd": "CM-3",
   "Calleoria": "CA",
   "Calleoria 2nd": "CA-2",
   "Kostos": "KO",
   "Cerbska": "CE",
   "Armallos": "AR",
+  "Armallos 2nd": "AR-2",
   "Settigan": "ST",
   "Acalliana": "AC",
+  "Acalliana 2nd": "AC-2",
+  "Acalliana 3rd": "AC-3",
   "Blesna": "BL",
   "Larimer": "LA",
   "Estellia": "ES",
@@ -102,8 +114,10 @@ var YAPSenateMapType = new MapType(
   "Rorcia": "RO",
   "New Queria": "NQ",
   "New Queria 2nd": "NQ-2",
+  "New Queria 3rd": "NQ-3",
   "Porcerle": "PR",
   "Yapburgh": "DF",
+  "Yapburgh 2nd": "DF-2",
   "List Seat 1": "L1",
   "List Seat 2": "L2",
   "List Seat 3": "L3",
@@ -133,15 +147,42 @@ var YAPSenateMapType = new MapType(
       
       const getListRegions = (count) => Array.from({length: count}, (_, i) => `L${i+1}`)
       const getStates = () => ["CM", "CA", "KO", "CE", "AR", "ST", "AC", "BL", "LA", "ES", "TL", "MA", "OP", "RO", "NQ", "PR", "DF", "CA-2", "NQ-2"]
+      const get2ndRegions = (states) => states.map(state => `${state}-2`)
+      const get3rdRegions = (states) => states.map(state => `${state}-3`)
 
 
       // probably should just load past election results for this
-      const regions = [...getStates(), ...getListRegions(17)] // It somehow doesn't work so i have to do ts...
+      // const regions = [...getStates(), ...getListRegions(17)]
       const regionDateRanges = [
         {
           start: new Date(1000, 1-1, 1-1).getTime(),
           regions: [
             ...getStates(),
+            ...get2ndRegions([CA]),
+            ...getListRegions(0)
+          ]
+        },
+        {
+          start: new Date(1002, 1-1, 1-1).getTime(),
+          regions: [
+            ...getStates(),
+            ...getListRegions(0)
+          ]
+        },
+        {
+          start: new Date(1006, 1-1, 1-1).getTime(),
+          regions: [
+            ...getStates(),
+            ...get2ndRegions([CA, NQ]),
+            ...getListRegions(0)
+          ]
+        },
+        {
+          start: new Date(1010, 1-1, 1-1).getTime(),
+          regions: [
+            ...getStates(),
+            ...get2ndRegions([AR, CA, DF]),
+            ...get3rdRegions([AC, CM, NQ]),
             ...getListRegions(0)
           ]
         }
@@ -498,13 +539,13 @@ var YAPSenateMapType = new MapType(
       {
       return "svg-sources/yap-states.svg"
       }
- else if (mapDate < new Date(1006, 12-1, 31-1))
+ else if (mapDate < new Date(1009, 12-1, 31-1))
       {
       return "svg-sources/yap-states-ca2-nq2.svg"
       }
       else
       {
-      return "svg-sources/yap-states-ca2-nq2.svg"
+      return "svg-sources/yap-states-df2-ar2-ca2-nq3-ac3-cm3.svg"
       }
     }
     
