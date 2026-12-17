@@ -229,7 +229,7 @@ async function getUserMap(id)
 	}
 }
 
-async function saveCurrentUserMap()
+async function saveCurrentUserMap(previewSVG = null)
 {
 	if (!currentUser) { return null }
 	
@@ -245,6 +245,12 @@ async function saveCurrentUserMap()
 		addLoader(LoaderType.standard)
 		
 		const compressedData = await compressToBase64(mapDataString)
+		const compressedPreview = previewSVG ? await compressToBase64(previewSVG) : null
+		const previewChunkSize = 500000
+		const previewChunks = compressedPreview
+			? Array.from({ length: Math.ceil(compressedPreview.length / previewChunkSize) }, (_, index) =>
+				compressedPreview.slice(index * previewChunkSize, (index + 1) * previewChunkSize))
+			: null
 		
 		let mapSnap
 		try
@@ -267,13 +273,39 @@ async function saveCurrentUserMap()
 			meta.createdAt = currentDate
 		}
 		
+		const contentRef = db.doc(`maps/${id}/content/data`)
+		let previousPreviewChunkCount = 0
+		if (previewChunks)
+		{
+			const contentSnap = await contentRef.get()
+			previousPreviewChunkCount = contentSnap.data()?.previewChunkCount ?? 0
+		}
+
 		console.log("[Firestore] Saving map", id, meta)
 		
 		await db.doc(`maps/${id}`).set(meta, { merge: true })
 		
-		await db.doc(`maps/${id}/content/data`).set({
+		const content = {
 			compressedData: compressedData
-		})
+		}
+		if (previewChunks)
+		{
+			content.previewChunkCount = previewChunks.length
+		}
+		await contentRef.set(content, { merge: true })
+
+		if (previewChunks)
+		{
+			await Promise.all(previewChunks.map((previewChunk, index) =>
+				db.doc(`maps/${id}/content/preview-${index}`).set({ previewChunk })))
+
+			const staleChunkDeletes = []
+			for (let index = previewChunks.length; index < previousPreviewChunkCount; index++)
+			{
+				staleChunkDeletes.push(db.doc(`maps/${id}/content/preview-${index}`).delete())
+			}
+			await Promise.all(staleChunkDeletes)
+		}
 		
 		return id
 	}

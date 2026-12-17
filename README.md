@@ -27,6 +27,19 @@ http-server
 ```
 Then, open the address provided in the Terminal window (by default, it seems to be http://localhost:8080).
 
+## Shared map previews
+
+Shared custom-map links use Firebase Cloud Functions to provide social previews. After signing in to the Firebase CLI for the configured project and installing the dependencies in `functions`, deploy the preview functions:
+
+```
+cd functions
+npm install
+cd ..
+firebase deploy --only functions:shareMap,functions:shareMapImage
+```
+
+The preview displays the map SVG without its text labels on a black background.
+
 ## TODO List
 
 See the [project issue board](https://github.com/users/jacksonjude/projects/2) for upcoming features.
